@@ -1,0 +1,130 @@
+"
+I am the sheet of a historical character for the Logos model: my name, my birth and death date and place (as Strings, because historical dates can be partial), the martial styles I practice and the masters I know.
+"
+Class {
+	#name : 'LogosCharacter',
+	#superclass : 'Object',
+	#instVars : [
+		'name',
+		'birthDate',
+		'birthPlace',
+		'deathDate',
+		'deathPlace',
+		'styles',
+		'knownMasters'
+	],
+	#category : 'Logos-Model',
+	#package : 'Logos',
+	#tag : 'Model'
+}
+
+{ #category : 'instance creation' }
+LogosCharacter class >> named: aString [
+
+	^ self new
+		  name: aString;
+		  yourself
+]
+
+{ #category : 'adding' }
+LogosCharacter >> addStyle: aString [
+
+	styles add: aString
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> birthDate [
+
+	^ birthDate
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> birthDate: aString [
+
+	birthDate := aString
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> birthPlace [
+
+	^ birthPlace
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> birthPlace: aString [
+
+	birthPlace := aString
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> deathDate [
+
+	^ deathDate
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> deathDate: aString [
+
+	deathDate := aString
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> deathPlace [
+
+	^ deathPlace
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> deathPlace: aString [
+
+	deathPlace := aString
+]
+
+{ #category : 'initialization' }
+LogosCharacter >> initialize [
+
+	super initialize.
+	name := ''.
+	birthDate := ''.
+	birthPlace := ''.
+	deathDate := ''.
+	deathPlace := ''.
+	styles := OrderedCollection new.
+	knownMasters := OrderedCollection new
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> knownMasters [
+
+	^ knownMasters
+]
+
+{ #category : 'adding' }
+LogosCharacter >> knowsMaster: aLogosCharacter [
+
+	knownMasters add: aLogosCharacter
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> name [
+
+	^ name
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> name: aString [
+
+	name := aString
+]
+
+{ #category : 'printing' }
+LogosCharacter >> printOn: aStream [
+
+	aStream nextPutAll: name
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> styles [
+
+	^ styles
+]
