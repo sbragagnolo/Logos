@@ -1,0 +1,143 @@
+"
+I hold all the documentation an AI needs to analyze, extend and test the Logos project: an AI-assisted markdown book editor that runs inside Pulsar. I document the domain model, the Pulsar/Spec-Gtk UI integration, the testing strategy and the working rules learned the hard way (no global state, snapshot after every green step). Documentation is written in English and is updated with every accepted modification.
+"
+Class {
+	#name : 'LogosAIDocumentation',
+	#superclass : 'Object',
+	#category : 'Logos-Documentation',
+	#package : 'Logos',
+	#tag : 'Documentation'
+}
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> abstractions [
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll:
+					  'LogosBook - root of the model: title, parts, characters, episodes, resources. treeChildren answers the parts (drives the tree view).';
+				  cr;
+				  nextPutAll: 'LogosPart - a part of the book: title and chapters. treeChildren answers the chapters; activateOn: is a no-op.';
+				  cr;
+				  nextPutAll:
+					  'LogosChapter - title and plain markdown text. treeChildren is empty; activateOn: forwards the chapter to the book view, which announces LogosChapterSelected.';
+				  cr;
+				  nextPutAll:
+					  'LogosCharacter - historical character sheet: name, birth/death date and place as Strings (historical dates are partial), styles and knownMasters.';
+				  cr;
+				  nextPutAll: 'LogosEpisode - historical event: title, date, place, context, impact and participants.';
+				  cr;
+				  nextPutAll: 'LogosResource - a source: name, quote, notes and a sourceReference (FileReference).';
+				  cr;
+				  nextPutAll: 'LogosChapterSelected - PulsarAnnouncement carrying the selected chapter.';
+				  cr;
+				  nextPutAll: 'LogosBrowser - Pulsar window (PulsarBaseBrowser) hosting the book view and the editor view.';
+				  cr;
+				  nextPutAll: 'LogosBookView / LogosEditorView - panelized presenters (PulsarBaseView) for the tree and the markdown editor.' ]
+]
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> codeExtensionStrategy [
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll:
+					  'UI follows the Pulsar naming: views subclass PulsarBaseView, browsers subclass PulsarBaseBrowser, announcements subclass PulsarAnnouncement; views talk through self notificationCenter announce: and listen with self announcer when:send:to:; the browser re-sends PulsarAnnouncement instances to every view with resendAnnouncement:.';
+				  cr;
+				  nextPutAll:
+					  'Verified Pulsar API notes: layouts are built with SpBoxLayout newTopToBottom (there is no topToBottom class-side shortcut); panel titles are set with withPanelWidgetDo: [ :panel | panel title: ... ]; whenSaveDo: receives an SpPanelWindowSave whose success: marks the save (beSuccess is the alternative); the editor Ctrl+S lives in ensureInternalActions entries with name shortcutCtrl+S and answers execute; newApplication:model:snapshot: skips initializeDefaultWorkspace, so LogosBrowser overrides initializeSnapshot: to restore it.';
+				  cr;
+				  nextPutAll:
+					  'Code is born prosaic and minimal (minimum classes and methods, Pharo standard library only, no external dependencies); after the user review the code is split by a user-chosen refactoring backed by grey-box tests.';
+				  cr;
+				  nextPutAll:
+					  'Hard rule: never touch global state (ErrorHandlers, GEngine/GRunLoop, Oups strategies, system announcers, startup/shutdown hooks) and never call GTK FFI entry points headless out of curiosity (languageWithId: hangs) - experimenting with globals and FFI killed or wedged images. Take a snapshot (Smalltalk snapshot: true andQuit: false) after every green step.';
+				  cr;
+				  nextPutAll:
+					  'Every commit stores a fresh snapshot of initiative.md in featureLogosBase, and this class is refreshed with the code.' ]
+]
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> description [
+
+	^ 'Logos is an AI-assisted markdown book editor to write manuals, essays and fiction; its first product is a history book about Wutan, the Taiwanese kungfu school. The project runs entirely inside an open Pulsar (the GTK fork of Pharo): there is no standalone LogosApplication and nothing snapshots the system; every entry point starts from PulsarApplication running. The package Logos contains the book model and its panelized views; Logos-Tests contains the SUnit tests, all run headless through the Pharo MCP. This class is updated with every accepted modification (workflow step 4.l).'
+]
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> entryPoints [
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll:
+					  'Full flow: evaluate LogosBrowser openOn: LogosBook newWutan in the running Pulsar; this is the manual visual verification (tests never open windows).';
+				  cr;
+				  nextPutAll:
+					  'Model: LogosBook titled: creates an empty book; LogosBook newWutan returns the Wutan seed (one part, two chapters, Li Shuwen and Liu Yunqiao knowing the master, the founding episode with Liu Yunqiao as participant).';
+				  cr;
+				  nextPutAll:
+					  'Announcement: LogosChapterSelected on: aLogosChapter carries the selected chapter from the book tree to the editor panel.' ]
+]
+
+{ #category : 'initiative state' }
+LogosAIDocumentation class >> featureLogosBase [
+	"Snapshot of the initiative.md file of the active folder, stored with every commit made on the branch feature/logos-base. The selector is derived from the branch name and is overwritten (not accumulated) at each commit."
+
+	^ '# Initiative: Logos base — book model and Pulsar browser
+
+**Branch**: `feature/logos-base`
+**Repository**: `Logos` (Iceberg, located at `pharo-local/iceberg/sbragagnolo/Logos`, branch `main` as starting point)
+**Project**: `Logos` — AI-assisted markdown book editor (first product: a history book about Wutan, the Taiwanese kungfu school). Packages: `Logos` (model + UI), `Logos-Tests` (SUnit, headless).
+
+**Tasks**:
+
+1. **Task 1 — Book model (no UI)**: create `LogosBook` (title, parts, characters, episodes, resources; `treeChildren`), `LogosPart`, `LogosChapter` (with `activateOn:`), `LogosCharacter`, `LogosEpisode`, `LogosResource` in package `Logos`; flat setters, class factories (`named:`, `titled:`, `Book titled:`), Wutan seed `LogosBook class >> newWutan`. Black-box tests in `Logos-Tests` (`LogosBookTest`, `LogosCharacterTest`, `LogosEpisodeTest`, `LogosResourceTest`) run headless through MCP, all green.
+
+2. **Task 2 — Browsing inside Pulsar**: `LogosChapterSelected` (subclass of `PulsarAnnouncement`), `LogosBrowser` (< `PulsarBaseBrowser`) with `openOn:` and `initializeSnapshot:` override, `LogosBookView` (tree) and `LogosEditorView` (markdown editor, Ctrl+S persistence) panels; `LogosBrowserTest`, `LogosBookViewTest`, `LogosEditorViewTest`, `LogosChapterSelectedTest` headless and green; commit on `feature/logos-base` including the initiative snapshot and up-to-date `LogosAIDocumentation`.
+
+**State**: Task 1 accepted by reviewer (continue given): book model complete, 30 black-box tests green, image snapshotted. Task 2 complete: `LogosChapterSelected`, `LogosBrowser` (with the `initializeSnapshot:` default-workspace override), `LogosBookView` and `LogosEditorView` implemented; full suite 46/46 green headless (model 30, announcement/views/browser 16). First commit about to be made on `feature/logos-base` with the initiative snapshot stored in `LogosAIDocumentation featureLogosBase`. Pending: reviewer feedback on Task 2 code, at least 3 structural refactoring proposals, reviewer choice, grey-box translation of the black-box tests, documentation refresh at commit.
+
+**Created**: 2026-12-06T23:21:04 (set once, never modified)
+**Last modified**: 2026-12-06T23:50:19'
+]
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> testingStrategy [
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll:
+					  'Every test runs headless (SUnit) and never opens windows; tests are run through the Pharo MCP run-tests tool. Full suite status: 46 tests green (model 30, announcement/views/browser 16).';
+				  cr;
+				  nextPutAll:
+					  'Black-box first: LogosBookTest, LogosCharacterTest, LogosEpisodeTest, LogosResourceTest cover the model; LogosChapterSelectedTest, LogosBookViewTest, LogosEditorViewTest and LogosBrowserTest cover the announcement, the views and the browser; after the accepted review they translate into grey-box tests.';
+				  cr;
+				  nextPutAll:
+					  'Views are tested without real UI: build with basicNew then setModelBeforeInitialization: and finally initialize (this order reproduces instantiate:on: and loads the presenter state because updatePresenter runs at the end of initialize); substitute notificationCenter with a fresh Announcer subscribed via when:send:to:.';
+				  cr;
+				  nextPutAll:
+					  'LogosEditorViewTest persists through saveChapter and through the real Ctrl+S entry: editorPresenter ensureInternalActions entries detect name = shortcutCtrl+S and execute it (the entry exists on the real view).';
+				  cr;
+				  nextPutAll:
+					  'LogosBrowserTest composes headlessly with newApplication:model:snapshot: against PulsarApplication running and PulsarNULLSnapshot new (no window is opened) and checks the views with findPresenterClass:.';
+				  cr;
+				  nextPutAll:
+					  'FFI caveat: languageManager languageWithId: hangs headless (GTK FFI); the safe test is the wiring (the manager responds to languageWithId:) plus language = markdown; this substitution is documented in LogosEditorViewTest.';
+				  cr;
+				  nextPutAll:
+					  'Pulsar fork gotchas for tests: Announcer understands when:do:for: and when:send:to: (not when:do:); presenters have no presenter-level panel title (set it via withPanelWidgetDo:); compare collections with asArray on both sides; DNUs read like text was sent to nil.' ]
+]
+
+{ #category : 'documentation' }
+LogosAIDocumentation class >> usageScenarios [
+
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll:
+					  '1. Write the Wutan book: evaluate LogosBrowser openOn: LogosBook newWutan; browse parts and chapters in the tree, select a chapter, edit its markdown text in the editor panel and press Ctrl+S to persist it into the model.';
+				  cr;
+				  nextPutAll:
+					  '2. Grow the content headlessly: create a LogosBook with titled: and add parts, chapters, characters (named:), episodes (titled:) and resources with the flat setters.';
+				  cr;
+				  nextPutAll:
+					  '3. Verify without UI: run the Logos-Tests suite headlessly through the MCP; everything must be green before any commit or image snapshot.' ]
+]
