@@ -101,6 +101,29 @@ LogosAIDocumentation class >> featureLogosBase [
 ]
 
 { #category : 'features' }
+LogosAIDocumentation class >> featureLogosCastSheets [
+	"Document the cast index and editable sheets feature (December 2026)."
+
+	^ '# Feature: Logos cast and sheets
+
+**Branch**: `feature/logos-cast`
+**Batch**: second editor feature after the reviewer choices (Cast/Sheet names, two selection announcements, full scalar+list editing with knownMasters read-only in v1, sheet below the editor).
+
+**Cast index (left, `startArea row: 2`)**: new `LogosCastView` showing an easy tree with two labeled sections, `Personajes` and `Episodios`, fed by the book model. The labeled groups are `LogosCastSection` nodes (subclass of `LogosTreeItem`, silent on activation). Entities display through the new `displayName` contract (`LogosTreeItem` answers its title; `LogosCharacter` its name; `LogosEpisode` its title; characters and episodes answer empty `treeChildren`, they are cast-tree leaves).
+
+**Selection announcements**: `LogosCharacter` and `LogosEpisode` gained `activateOn: aLogosCastView`, mirroring the chapter activation contract: the cast view announces `LogosCharacterSelected` or `LogosEpisodeSelected`, both subclasses of `PulsarAnnouncement` carrying the entity plus the book (factories `on:book:`, with a compatible `on:`), and the tree callback stays type-blind (`item activateOn: self`).
+
+**Editable sheet (right, `centerArea row: 2`)**: new `LogosSheetView`, a two-page notebook (`Personaje` / `Episodio`). Selecting a character or episode loads its values: scalar fields (name, birth and death date and place; title, date, place, context, impact) as editable text inputs, styles and participants as lists with add and remove buttons, and known masters shown read-only. Saving goes through the panel save request (`saveSheet`): edits apply to the live entity first and then persist through `LogosCharacter >> saveOn:` / `LogosEpisode >> saveOn:` leading to the new `LogosBook >> saveCharacter:` / `saveEpisode:` delegating to the new single-entity `LogosStore >> saveCharacter:` / `saveEpisode:` (a folder per entity with its data file and `resources/` folder). A book without a root folder stays purely in memory.
+
+**UI-correctness lessons locked by tests**: the panel layout of every view must be a Spec executable layout (a presenter used as layout broke the real open with `#asSpLayout`); the sheet notebook exposes its two titled pages; the browser composes four docked panels; the cast to sheet flow works through a shared notification center.
+
+**System-level caveat**: the sheet lists originally used `SpListPresenter` / `SpDropListPresenter`, whose GTK adapter requires the `GtkTreeDataStore` GClass, which is not installed in this image (`GClassError: Class not installed.`, reproducible with `GtkTreeDataStore new` alone). All list widgets now use the proven `SpEasyTreeListViewPresenter` tree family; the list UX therefore renders as small trees with entry-and-button editing paths. The GTK binding gap is flagged for image repair.
+
+**Tests**: `LogosCastViewTest` (sections and children from the book, activation announcements for characters and episodes, silent sections, displayName contract, layout correctness), `LogosCharacterSelectedTest`, `LogosEpisodeSelectedTest`, `LogosSheetViewTest` (value loading from both announcements, edits applied to live entities, folder persistence for characters and episodes, styles and participant editing paths, shared-center integration, layout and notebook correctness), plus browser composition tests. Full suite 85/85 green headless; attach-level verification on the live image with zero Pulsar error notifications.'
+
+]
+
+{ #category : 'features' }
 LogosAIDocumentation class >> featureTreeAndPersistence [
 	"Document the tree-model refactor and the folder persistence batch (December 2026)."
 
