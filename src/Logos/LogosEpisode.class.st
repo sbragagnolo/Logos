@@ -10,7 +10,8 @@ Class {
 		'place',
 		'context',
 		'impact',
-		'participants'
+		'participants',
+		'narration'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -92,7 +93,22 @@ LogosEpisode >> initialize [
 	place := ''.
 	context := ''.
 	impact := ''.
-	participants := OrderedCollection new
+	participants := OrderedCollection new.
+	narration := ''
+
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> narration [
+
+	^ narration
+
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> narration: aString [
+	narration := aString
+
 ]
 
 { #category : 'accessing' }

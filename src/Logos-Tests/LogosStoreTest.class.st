@@ -78,6 +78,25 @@ LogosStoreTest >> testLoadRestoresSourcesWithRelativeReference [
 ]
 
 { #category : 'tests' }
+LogosStoreTest >> testRoundTripRestoresBiographyAndNarration [
+
+	| loaded |
+	(book characters first) biography: '# Li Shuwen
+
+El lanza divina.'.
+	(book episodes first) narration: 'La escuela se fundó un día de lluvia.'.
+	book saveTo: root.
+	loaded := LogosBook loadFrom: root.
+	self assert: loaded characters first biography equals: '# Li Shuwen
+
+El lanza divina.'.
+	self assert: loaded episodes first narration equals: 'La escuela se fundó un día de lluvia.'.
+	self assert: (root / 'characters' / '01-li-shuwen' / 'character.li-shuwen.md') exists.
+	self assert: (root / 'episodes' / '01-fundacion-de-wutan' / 'episode.fundacion-de-wutan.md') exists
+
+]
+
+{ #category : 'tests' }
 LogosStoreTest >> testRoundTripRestoresStructureRelationsAndOrder [
 
 	| loaded loadedPart loadedEpisode |

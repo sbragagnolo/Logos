@@ -11,7 +11,8 @@ Class {
 		'deathDate',
 		'deathPlace',
 		'styles',
-		'knownMasters'
+		'knownMasters',
+		'biography'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -38,6 +39,19 @@ LogosCharacter >> activateOn: aLogosCastView [
 LogosCharacter >> addStyle: aString [
 
 	styles add: aString
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> biography [
+
+	^ biography
+
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> biography: aString [
+	biography := aString
+
 ]
 
 { #category : 'accessing' }
@@ -106,7 +120,9 @@ LogosCharacter >> initialize [
 	deathDate := ''.
 	deathPlace := ''.
 	styles := OrderedCollection new.
-	knownMasters := OrderedCollection new
+	knownMasters := OrderedCollection new.
+	biography := ''
+
 ]
 
 { #category : 'accessing' }

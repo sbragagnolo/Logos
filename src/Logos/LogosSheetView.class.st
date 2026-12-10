@@ -28,7 +28,9 @@ Class {
 		'episodeContextField',
 		'episodeImpactField',
 		'episodeParticipantsList',
-		'participantPickList'
+		'participantPickList',
+		'characterBiographyField',
+		'episodeNarrationField'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -64,7 +66,8 @@ LogosSheetView >> applyCharacterFields [
 	character birthDate: characterBirthDateField text.
 	character birthPlace: characterBirthPlaceField text.
 	character deathDate: characterDeathDateField text.
-	character deathPlace: characterDeathPlaceField text
+	character deathPlace: characterDeathPlaceField text.
+	character biography: characterBiographyField text
 
 ]
 
@@ -75,7 +78,8 @@ LogosSheetView >> applyEpisodeFields [
 	episode date: episodeDateField text.
 	episode place: episodePlaceField text.
 	episode context: episodeContextField text.
-	episode impact: episodeImpactField text
+	episode impact: episodeImpactField text.
+	episode narration: episodeNarrationField text
 
 ]
 
@@ -90,6 +94,13 @@ LogosSheetView >> book [
 LogosSheetView >> character [
 
 	^ character
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> characterBiographyField [
+
+	^ characterBiographyField
 
 ]
 
@@ -170,6 +181,8 @@ LogosSheetView >> characterPageLayout [
 		add: characterStylesList expand: true;
 		add: (self newLabelWithText: 'Maestros conocidos');
 		add: characterMastersList expand: true;
+		add: (self newLabelWithText: 'Biografía (markdown)');
+		add: characterBiographyField expand: true;
 		yourself
 
 ]
@@ -236,6 +249,13 @@ LogosSheetView >> episodeImpactField [
 
 ]
 
+{ #category : 'accessing' }
+LogosSheetView >> episodeNarrationField [
+
+	^ episodeNarrationField
+
+]
+
 { #category : 'private' }
 LogosSheetView >> episodePageLayout [
 
@@ -250,6 +270,8 @@ LogosSheetView >> episodePageLayout [
 		add: participantPickList expand: true;
 		add: participantsRow;
 		add: episodeParticipantsList expand: true;
+		add: (self newLabelWithText: 'Narración (markdown)');
+		add: episodeNarrationField expand: true;
 		yourself
 
 ]
@@ -287,6 +309,7 @@ LogosSheetView >> eventCharacterSelected: anAnnouncement [
 	characterBirthPlaceField text: character birthPlace.
 	characterDeathDateField text: character deathDate.
 	characterDeathPlaceField text: character deathPlace.
+	characterBiographyField text: character biography.
 	self refreshCharacterStyles.
 	self refreshCharacterMasters.
 	self refreshParticipantPicker.
@@ -307,6 +330,7 @@ LogosSheetView >> eventEpisodeSelected: anAnnouncement [
 	episodePlaceField text: episode place.
 	episodeContextField text: episode context.
 	episodeImpactField text: episode impact.
+	episodeNarrationField text: episode narration.
 	self refreshEpisodeParticipants.
 	self refreshParticipantPicker.
 	notebookPresenter selectPageIndex: 2
@@ -349,11 +373,17 @@ LogosSheetView >> instantiateFields [
 	characterBirthPlaceField := self instantiate: SpTextPresenter.
 	characterDeathDateField := self instantiate: SpTextPresenter.
 	characterDeathPlaceField := self instantiate: SpTextPresenter.
+	characterBiographyField := self instantiate: SeEditorPresenter.
+	characterBiographyField addStyle: 'editor'.
+	characterBiographyField language: 'markdown'.
 	episodeTitleField := self instantiate: SpTextPresenter.
 	episodeDateField := self instantiate: SpTextPresenter.
 	episodePlaceField := self instantiate: SpTextPresenter.
 	episodeContextField := self instantiate: SpTextPresenter.
-	episodeImpactField := self instantiate: SpTextPresenter
+	episodeImpactField := self instantiate: SpTextPresenter.
+	episodeNarrationField := self instantiate: SeEditorPresenter.
+	episodeNarrationField addStyle: 'editor'.
+	episodeNarrationField language: 'markdown'
 
 ]
 
