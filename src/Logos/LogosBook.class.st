@@ -3,9 +3,8 @@ I am the root of the Logos book model: a book has a title and holds its parts, c
 "
 Class {
 	#name : 'LogosBook',
-	#superclass : 'Object',
+	#superclass : 'LogosTreeItem',
 	#instVars : [
-		'title',
 		'parts',
 		'characters',
 		'episodes',
@@ -50,14 +49,6 @@ LogosBook class >> newWutan [
 		addParticipant: liuYunqiao.
 	book addEpisode: episode.
 	^ book
-]
-
-{ #category : 'instance creation' }
-LogosBook class >> titled: aString [
-
-	^ self new
-		  title: aString;
-		  yourself
 ]
 
 { #category : 'adding' }
@@ -117,18 +108,6 @@ LogosBook >> parts [
 LogosBook >> resources [
 
 	^ resources
-]
-
-{ #category : 'accessing' }
-LogosBook >> title [
-
-	^ title
-]
-
-{ #category : 'accessing' }
-LogosBook >> title: aString [
-
-	title := aString
 ]
 
 { #category : 'tree' }

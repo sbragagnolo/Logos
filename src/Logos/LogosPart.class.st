@@ -3,22 +3,14 @@ I am a part of a Logos book: a titled group of chapters. I answer my chapters in
 "
 Class {
 	#name : 'LogosPart',
-	#superclass : 'Object',
+	#superclass : 'LogosTreeItem',
 	#instVars : [
-		'title',
 		'chapters'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
 	#tag : 'Model'
 }
-
-{ #category : 'activation' }
-LogosPart >> activateOn: aLogosBookView [
-	"Activating a part does nothing: only the chapters notify the book view."
-
-	^ self
-]
 
 { #category : 'adding' }
 LogosPart >> addChapter: aLogosChapter [
@@ -36,20 +28,7 @@ LogosPart >> chapters [
 LogosPart >> initialize [
 
 	super initialize.
-	title := ''.
 	chapters := OrderedCollection new
-]
-
-{ #category : 'accessing' }
-LogosPart >> title [
-
-	^ title
-]
-
-{ #category : 'accessing' }
-LogosPart >> title: aString [
-
-	title := aString
 ]
 
 { #category : 'tree' }

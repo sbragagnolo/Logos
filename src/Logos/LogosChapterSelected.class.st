@@ -7,9 +7,9 @@ Class {
 	#instVars : [
 		'chapter'
 	],
-	#category : 'Logos-Model',
+	#category : 'Logos-Announcements',
 	#package : 'Logos',
-	#tag : 'Model'
+	#tag : 'Announcements'
 }
 
 { #category : 'instance creation' }

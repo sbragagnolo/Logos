@@ -3,9 +3,8 @@ I am a chapter of a Logos book: a title and the plain markdown text of the chapt
 "
 Class {
 	#name : 'LogosChapter',
-	#superclass : 'Object',
+	#superclass : 'LogosTreeItem',
 	#instVars : [
-		'title',
 		'text'
 	],
 	#category : 'Logos-Model',
@@ -24,7 +23,6 @@ LogosChapter >> activateOn: aLogosBookView [
 LogosChapter >> initialize [
 
 	super initialize.
-	title := ''.
 	text := ''
 ]
 
@@ -38,22 +36,4 @@ LogosChapter >> text [
 LogosChapter >> text: aString [
 
 	text := aString
-]
-
-{ #category : 'accessing' }
-LogosChapter >> title [
-
-	^ title
-]
-
-{ #category : 'accessing' }
-LogosChapter >> title: aString [
-
-	title := aString
-]
-
-{ #category : 'tree' }
-LogosChapter >> treeChildren [
-
-	^ #(  )
 ]
