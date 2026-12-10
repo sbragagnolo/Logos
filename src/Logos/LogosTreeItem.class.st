@@ -27,6 +27,14 @@ LogosTreeItem >> activateOn: aLogosBookView [
 	^ self
 ]
 
+{ #category : 'displaying' }
+LogosTreeItem >> displayName [
+	"Answer the label a tree shows for me; by default my title."
+
+	^ title
+
+]
+
 { #category : 'initialization' }
 LogosTreeItem >> initialize [
 

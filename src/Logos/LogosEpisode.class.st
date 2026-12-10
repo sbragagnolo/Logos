@@ -25,6 +25,14 @@ LogosEpisode class >> titled: aString [
 		  yourself
 ]
 
+{ #category : 'activation' }
+LogosEpisode >> activateOn: aLogosCastView [
+	"Let the cast view know this episode was selected, so the sheet side can load my values."
+
+	aLogosCastView notifyEpisodeSelection: self
+
+]
+
 { #category : 'adding' }
 LogosEpisode >> addParticipant: aLogosCharacter [
 
@@ -53,6 +61,14 @@ LogosEpisode >> date [
 LogosEpisode >> date: aString [
 
 	date := aString
+]
+
+{ #category : 'displaying' }
+LogosEpisode >> displayName [
+	"Answer the label a tree shows for me."
+
+	^ title
+
 ]
 
 { #category : 'accessing' }
@@ -107,4 +123,12 @@ LogosEpisode >> title [
 LogosEpisode >> title: aString [
 
 	title := aString
+]
+
+{ #category : 'tree' }
+LogosEpisode >> treeChildren [
+	"An episode is a leaf in the cast tree."
+
+	^ #(  )
+
 ]

@@ -26,6 +26,14 @@ LogosCharacter class >> named: aString [
 		  yourself
 ]
 
+{ #category : 'activation' }
+LogosCharacter >> activateOn: aLogosCastView [
+	"Let the cast view know this character was selected, so the sheet side can load my values."
+
+	aLogosCastView notifyCharacterSelection: self
+
+]
+
 { #category : 'adding' }
 LogosCharacter >> addStyle: aString [
 
@@ -80,6 +88,14 @@ LogosCharacter >> deathPlace: aString [
 	deathPlace := aString
 ]
 
+{ #category : 'displaying' }
+LogosCharacter >> displayName [
+	"Answer the label a tree shows for me."
+
+	^ name
+
+]
+
 { #category : 'initialization' }
 LogosCharacter >> initialize [
 
@@ -127,4 +143,12 @@ LogosCharacter >> printOn: aStream [
 LogosCharacter >> styles [
 
 	^ styles
+]
+
+{ #category : 'tree' }
+LogosCharacter >> treeChildren [
+	"A character is a leaf in the cast tree."
+
+	^ #(  )
+
 ]
