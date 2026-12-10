@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'editorPresenter',
 		'book',
-		'stashedTexts'
+		'stashedTexts',
+		'agent'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -25,6 +26,19 @@ LogosEditorView class >> mustStayOpen [
 	"The reviewer decided the markdown editor panel must not be closable."
 
 	^ true
+
+]
+
+{ #category : 'accessing' }
+LogosEditorView >> agent [
+
+	^ agent
+
+]
+
+{ #category : 'accessing' }
+LogosEditorView >> agent: aLogosAgent [
+	agent := aLogosAgent
 
 ]
 
@@ -151,6 +165,40 @@ LogosEditorView >> registerToEvents [
 
 ]
 
+{ #category : 'agent' }
+LogosEditorView >> runPipelineFor: aRequest [
+
+	| proposal touched |
+	[ proposal := agent documentChanges: aRequest.
+	proposal ifNil: [ self transcriptLog: 'agent answered nothing'. ^ nil ].
+	touched := proposal applyOn: book.
+	touched do: [ :eachTouched |
+		[ eachTouched persistUsing: book ] on: Error do: [ :e |
+			self transcriptLog: 'flush failed after agent changes: ' , e printString ] ].
+	self transcriptLog: 'agent pipeline touched: ' , (touched printString) ]
+		on: Error
+		do: [ :e | self transcriptLog: 'agent pipeline error: ' , e printString ]
+
+]
+
+{ #category : 'agent' }
+LogosEditorView >> runSavePipelineFor: anEntity old: anOldContent new: aNewContent [
+
+	| request |
+	agent ifNil: [ self transcriptLog: 'agent not configured; pipeline skipped'. ^ nil ].
+	request := LogosDocumentChangeRequest new
+		entity: anEntity;
+		book: book;
+		oldContent: anOldContent;
+		newContent: aNewContent;
+		yourself.
+	agent isAsynchronous
+		ifTrue: [ [ self runPipelineFor: request ] fork ]
+		ifFalse: [ self runPipelineFor: request ].
+	^ request
+
+]
+
 { #category : 'actions' }
 LogosEditorView >> saveChapter [
 	"Save the current editor text into the loaded chapter and its folder."
@@ -159,17 +207,20 @@ LogosEditorView >> saveChapter [
 
 ]
 
-{ #category : 'actions' }
+{ #category : 'agent' }
 LogosEditorView >> saveFrom: aString [
-	"Update the markdown document of the loaded entity and persist it through the book when the book has a root folder; answer whether something was saved."
+	"Update the markdown document of the loaded entity, flush it, run the agent pipeline on the diff, and flush again whatever the agent touches."
 
+	| oldContent |
 	model ifNil: [ ^ false ].
+	oldContent := model markdownContent ifNil: [ '' ].
 	model markdownContent: aString.
 	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
 	stashedTexts removeKey: model ifAbsent: [ nil ].
 	(book notNil and: [ book rootFolder notNil ])
 		ifTrue: [ model persistUsing: book ].
 	self refreshTitle.
+	self runSavePipelineFor: model old: oldContent new: aString.
 	^ true
 
 ]
@@ -192,6 +243,14 @@ LogosEditorView >> stashCurrentText [
 LogosEditorView >> stashedTexts [
 
 	^ stashedTexts
+
+]
+
+{ #category : 'agent' }
+LogosEditorView >> transcriptLog: aString [
+
+	Transcript show: ('[LogosAgent] ' , aString).
+	Transcript cr
 
 ]
 
