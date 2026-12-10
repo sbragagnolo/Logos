@@ -11,6 +11,9 @@ Class {
 		'book',
 		'character',
 		'episode',
+		'selectedStyle',
+		'selectedParticipant',
+		'participantCandidate',
 		'characterNameField',
 		'characterBirthDateField',
 		'characterBirthPlaceField',
@@ -25,7 +28,7 @@ Class {
 		'episodeContextField',
 		'episodeImpactField',
 		'episodeParticipantsList',
-		'episodeParticipantsDropList'
+		'participantPickList'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -47,12 +50,9 @@ LogosSheetView >> addCharacterStyle [
 { #category : 'actions' }
 LogosSheetView >> addEpisodeParticipant [
 
-	| selectedParticipantCharacter |
+	participantCandidate ifNil: [ ^ self ].
 	episode ifNil: [ ^ self ].
-	selectedParticipantCharacter := episodeParticipantsDropList selectedItem.
-	selectedParticipantCharacter
-		ifNil: [ ^ self ].
-	episode addParticipant: selectedParticipantCharacter.
+	episode addParticipant: participantCandidate.
 	self refreshEpisodeParticipants
 
 ]
@@ -241,22 +241,16 @@ LogosSheetView >> episodePageLayout [
 
 	| participantsRow |
 	participantsRow := SpBoxLayout newLeftToRight
-		add: episodeParticipantsDropList;
 		add: (self newButtonLabeled: 'Agregar participante' action: [ self addEpisodeParticipant ]);
 		add: (self newButtonLabeled: 'Quitar participante' action: [ self removeSelectedEpisodeParticipant ]);
 		yourself.
 	^ SpBoxLayout newTopToBottom
 		add: self episodeFieldsGrid;
+		add: (self newLabelWithText: 'Elegir personaje participante');
+		add: participantPickList expand: true;
 		add: participantsRow;
 		add: episodeParticipantsList expand: true;
 		yourself
-
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> episodeParticipantsDropList [
-
-	^ episodeParticipantsDropList
 
 ]
 
@@ -287,6 +281,7 @@ LogosSheetView >> eventCharacterSelected: anAnnouncement [
 	book := anAnnouncement book.
 	character := anAnnouncement character.
 	episode := nil.
+	selectedStyle := nil.
 	characterNameField text: character name.
 	characterBirthDateField text: character birthDate.
 	characterBirthPlaceField text: character birthPlace.
@@ -294,7 +289,7 @@ LogosSheetView >> eventCharacterSelected: anAnnouncement [
 	characterDeathPlaceField text: character deathPlace.
 	self refreshCharacterStyles.
 	self refreshCharacterMasters.
-	self refreshEpisodeParticipantsDropList.
+	self refreshParticipantPicker.
 	notebookPresenter selectPageIndex: 1
 
 ]
@@ -305,13 +300,15 @@ LogosSheetView >> eventEpisodeSelected: anAnnouncement [
 	book := anAnnouncement book.
 	episode := anAnnouncement episode.
 	character := nil.
+	selectedParticipant := nil.
+	participantCandidate := nil.
 	episodeTitleField text: episode title.
 	episodeDateField text: episode date.
 	episodePlaceField text: episode place.
 	episodeContextField text: episode context.
 	episodeImpactField text: episode impact.
 	self refreshEpisodeParticipants.
-	self refreshEpisodeParticipantsDropList.
+	self refreshParticipantPicker.
 	notebookPresenter selectPageIndex: 2
 
 ]
@@ -363,16 +360,62 @@ LogosSheetView >> instantiateFields [
 { #category : 'initialization' }
 LogosSheetView >> instantiateLists [
 
-	characterStylesList := self instantiate: SpListPresenter.
-	characterStylesList display: [ :eachStyle | eachStyle asString ].
-	characterStylesInput := self instantiate: SpTextPresenter.
-	characterMastersList := self instantiate: SpListPresenter.
-	characterMastersList display: [ :eachMaster | eachMaster name ].
-	episodeParticipantsList := self instantiate: SpListPresenter.
-	episodeParticipantsList display: [ :eachParticipant | eachParticipant name ].
-	episodeParticipantsDropList := self instantiate: SpDropListPresenter.
-	episodeParticipantsDropList display: [ :eachParticipant | eachParticipant name ]
-
+	                                                                                     characterStylesList := self
+		                                                                                                            newEasyTreeListView
+		                                                                                                            addStyle: 'stTree';
+		                                                                                                            roots: #(  );
+		                                                                                                            children: [
+			                                                                                                            :eachItem | #(  ) ];
+		                                                                                                            display: [ :eachItem |
+			                                                                                                            eachItem asString ];
+		                                                                                                            yourself.
+	                                                                                     characterStylesInput := self instantiate:
+		                                                                                                             SpTextPresenter.
+	                                                                                     characterMastersList := self
+		                                                                                                             newEasyTreeListView
+		                                                                                                             addStyle: 'stTree';
+		                                                                                                             roots: #(  );
+		                                                                                                             children: [
+			                                                                                                             :eachItem | #(  ) ];
+		                                                                                                             display: [
+			                                                                                                             :eachItem |
+			                                                                                                             eachItem
+				                                                                                                             displayName ];
+		                                                                                                             yourself.
+	                                                                                     episodeParticipantsList := self
+		                                                                                                                newEasyTreeListView
+		                                                                                                                addStyle:
+			                                                                                                                'stTree';
+		                                                                                                                roots: #(  );
+		                                                                                                                children: [
+			                                                                                                                :eachItem |
+			                                                                                                                #(  ) ];
+		                                                                                                                display: [
+			                                                                                                                :eachItem |
+			                                                                                                                eachItem
+				                                                                                                                displayName ];
+		                                                                                                                yourself.
+	                                                                                     participantPickList := self
+		                                                                                                            newEasyTreeListView
+		                                                                                                            addStyle: 'stTree';
+		                                                                                                            roots: #(  );
+		                                                                                                            children: [
+			                                                                                                            :eachItem | #(  ) ];
+		                                                                                                            display: [ :eachItem |
+			                                                                                                            eachItem
+				                                                                                                            displayName ];
+		
+		                                                                                                            whenSelectedItemChangedDo: [
+			                                                                                                            :eachCandidate |
+			                                                                                                            participantCandidate := eachCandidate ];
+		                                                                                                            yourself.
+	                                                                                     characterStylesList
+		                                                                                     whenSelectedItemChangedDo: [ :eachStyle |
+		                                                                                     selectedStyle := eachStyle ].
+	                                                                                     episodeParticipantsList
+		                                                                                     whenSelectedItemChangedDo: [
+		                                                                                     :eachParticipant |
+		                                                                                     selectedParticipant := eachParticipant ]
 ]
 
 { #category : 'private' }
@@ -407,10 +450,30 @@ LogosSheetView >> panelPlaced: aPanelWidgetPresenter [
 
 ]
 
+{ #category : 'accessing' }
+LogosSheetView >> participantCandidate [
+
+	^ participantCandidate
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> participantCandidate: aLogosCharacter [
+	participantCandidate := aLogosCharacter
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> participantPickList [
+
+	^ participantPickList
+
+]
+
 { #category : 'updating' }
 LogosSheetView >> refreshCharacterMasters [
 
-	characterMastersList items: (character
+	characterMastersList roots: (character
 		ifNil: [ #(  ) ]
 		ifNotNil: [ character knownMasters asArray ])
 
@@ -419,7 +482,7 @@ LogosSheetView >> refreshCharacterMasters [
 { #category : 'updating' }
 LogosSheetView >> refreshCharacterStyles [
 
-	characterStylesList items: (character
+	characterStylesList roots: (character
 		ifNil: [ #(  ) ]
 		ifNotNil: [ character styles asArray ])
 
@@ -428,7 +491,7 @@ LogosSheetView >> refreshCharacterStyles [
 { #category : 'updating' }
 LogosSheetView >> refreshEpisodeParticipants [
 
-	episodeParticipantsList items: (episode
+	episodeParticipantsList roots: (episode
 		ifNil: [ #(  ) ]
 		ifNotNil: [ episode participants asArray ])
 
@@ -440,6 +503,15 @@ LogosSheetView >> refreshEpisodeParticipantsDropList [
 	episodeParticipantsDropList items: (book
 		ifNil: [ #(  ) ]
 		ifNotNil: [ book characters ])
+
+]
+
+{ #category : 'updating' }
+LogosSheetView >> refreshParticipantPicker [
+
+	participantPickList roots: (book
+		ifNil: [ #(  ) ]
+		ifNotNil: [ book characters asArray ])
 
 ]
 
@@ -462,28 +534,38 @@ LogosSheetView >> registerToEvents [
 ]
 
 { #category : 'actions' }
+LogosSheetView >> removeCharacterStyle: aString [
+
+	character ifNil: [ ^ self ].
+	character styles remove: aString ifAbsent: [ nil ].
+	self refreshCharacterStyles
+
+]
+
+{ #category : 'actions' }
+LogosSheetView >> removeEpisodeParticipant: aLogosCharacter [
+
+	episode ifNil: [ ^ self ].
+	episode participants remove: aLogosCharacter ifAbsent: [ nil ].
+	self refreshEpisodeParticipants
+
+]
+
+{ #category : 'actions' }
 LogosSheetView >> removeSelectedCharacterStyle [
 
-	| selectedStyle |
-	character ifNil: [ ^ self ].
-	selectedStyle := characterStylesList selectedItem.
-	selectedStyle
-		ifNil: [ ^ self ].
-	character styles remove: selectedStyle.
-	self refreshCharacterStyles
+	selectedStyle ifNil: [ ^ self ].
+	self removeCharacterStyle: selectedStyle.
+	selectedStyle := nil
 
 ]
 
 { #category : 'actions' }
 LogosSheetView >> removeSelectedEpisodeParticipant [
 
-	| selectedParticipant |
-	episode ifNil: [ ^ self ].
-	selectedParticipant := episodeParticipantsList selectedItem.
-	selectedParticipant
-		ifNil: [ ^ self ].
-	episode participants remove: selectedParticipant.
-	self refreshEpisodeParticipants
+	selectedParticipant ifNil: [ ^ self ].
+	self removeEpisodeParticipant: selectedParticipant.
+	selectedParticipant := nil
 
 ]
 
@@ -504,5 +586,31 @@ LogosSheetView >> saveSheet [
 				ifTrue: [ episode saveOn: book ].
 			^ true ].
 	^ false
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> selectedParticipant [
+
+	^ selectedParticipant
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> selectedParticipant: aLogosCharacter [
+	selectedParticipant := aLogosCharacter
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> selectedStyle [
+
+	^ selectedStyle
+
+]
+
+{ #category : 'accessing' }
+LogosSheetView >> selectedStyle: aString [
+	selectedStyle := aString
 
 ]

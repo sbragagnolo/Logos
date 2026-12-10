@@ -27,22 +27,26 @@ LogosSheetViewTest >> setUp [
 { #category : 'tests' }
 LogosSheetViewTest >> testAddCharacterStyleAddsStyle [
 
-	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
-	view characterStylesInput text: 'Baguazhang'.
-	view addCharacterStyle.
-	self assert: (book characters first styles includes: 'Baguazhang').
-	self assert: (view characterStylesList items includes: 'Baguazhang')
-
+	                                                                                     view eventCharacterSelected:
+		                                                                                     (LogosCharacterSelected
+			                                                                                      on: book characters first
+			                                                                                      book: book).
+	                                                                                     view characterStylesInput text: 'Baguazhang'.
+	                                                                                     view addCharacterStyle.
+	                                                                                     self assert:
+		                                                                                     (book characters first styles includes:
+			                                                                                      'Baguazhang').
+	                                                                                     self deny:
+		                                                                                     view characterStylesInput text notEmpty
 ]
 
 { #category : 'tests' }
 LogosSheetViewTest >> testAddEpisodeParticipantAddsParticipant [
 
 	view eventEpisodeSelected: (LogosEpisodeSelected on: (book episodes first) book: book).
-	view episodeParticipantsDropList selectItem: (book characters first).
+	view participantCandidate: (book characters first).
 	view addEpisodeParticipant.
-	self assert: (book episodes first participants includes: (book characters first)).
-	self assert: (view episodeParticipantsList items includes: (book characters first))
+	self assert: (book episodes first participants includes: (book characters first))
 
 ]
 
@@ -86,22 +90,20 @@ LogosSheetViewTest >> testNotebookHasTwoPagesWithTitles [
 ]
 
 { #category : 'tests' }
-LogosSheetViewTest >> testRemoveSelectedCharacterStyleRemovesIt [
+LogosSheetViewTest >> testRemoveCharacterStyleRemovesIt [
 
 	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
-	view characterStylesList selectItem: 'Bajiquan'.
-	view removeSelectedCharacterStyle.
+	view removeCharacterStyle: 'Bajiquan'.
 	self deny: (book characters first styles includes: 'Bajiquan').
 	self assert: (book characters first styles asArray) equals: #( 'Piquaquan' )
 
 ]
 
 { #category : 'tests' }
-LogosSheetViewTest >> testRemoveSelectedEpisodeParticipantRemovesIt [
+LogosSheetViewTest >> testRemoveEpisodeParticipantRemovesIt [
 
 	view eventEpisodeSelected: (LogosEpisodeSelected on: (book episodes first) book: book).
-	view episodeParticipantsList selectItem: (book characters second).
-	view removeSelectedEpisodeParticipant.
+	view removeEpisodeParticipant: (book characters second).
 	self assert: (book episodes first participants) isEmpty
 
 ]
