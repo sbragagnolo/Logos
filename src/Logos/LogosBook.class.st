@@ -8,12 +8,20 @@ Class {
 		'parts',
 		'characters',
 		'episodes',
-		'resources'
+		'resources',
+		'rootFolder'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
 	#tag : 'Model'
 }
+
+{ #category : 'instance creation' }
+LogosBook class >> loadFrom: aRootFolder [
+	                                                                                     "Answer a new LogosBook rebuilt from the folder tree below aRootFolder."
+
+	                                                                                     ^ LogosStore readBookFrom: aRootFolder
+]
 
 { #category : 'instance creation' }
 LogosBook class >> newWutan [
@@ -108,6 +116,36 @@ LogosBook >> parts [
 LogosBook >> resources [
 
 	^ resources
+]
+
+{ #category : 'accessing' }
+LogosBook >> rootFolder [
+	                                                                                     "Answer the folder the book was saved to or loaded from, or nil when the book is not persisted yet."
+
+	                                                                                     ^ rootFolder
+]
+
+{ #category : 'accessing' }
+LogosBook >> rootFolder: aFileReference [
+
+	                                                                                     rootFolder := aFileReference
+]
+
+{ #category : 'saving' }
+LogosBook >> saveChapter: aLogosChapter [
+	                                                                                     "Persist one chapter (and its part tree) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+
+	                                                                                     rootFolder isNil ifTrue: [ ^ self ].
+	                                                                                     (LogosStore on: self) saveChapter:
+		                                                                                     aLogosChapter
+]
+
+{ #category : 'saving' }
+LogosBook >> saveTo: aFileReference [
+	                                                                                     "Write the complete book tree below aFileReference and remember it as my root folder."
+
+	                                                                                     rootFolder := aFileReference.
+	                                                                                     (LogosStore on: self) saveBook
 ]
 
 { #category : 'tree' }

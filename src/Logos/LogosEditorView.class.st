@@ -5,7 +5,8 @@ Class {
 	#name : 'LogosEditorView',
 	#superclass : 'PulsarBaseView',
 	#instVars : [
-		'editorPresenter'
+		'editorPresenter',
+		'book'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -18,11 +19,25 @@ LogosEditorView class >> defaultPanelPosition [
 	^ SpPanelPosition centerArea
 ]
 
+{ #category : 'accessing' }
+LogosEditorView >> book [
+	                                                                                     "Answer the book owning the loaded chapter, remembered from the last selection announcement so saves can reach the store."
+
+	                                                                                     ^ book
+]
+
+{ #category : 'accessing' }
+LogosEditorView >> book: aLogosBook [
+
+	                                                                                      book := aLogosBook
+]
+
 { #category : 'initialization' }
 LogosEditorView >> connectPresenters [
 
-	super connectPresenters.
-	editorPresenter whenSubmitDo: [ :aString | self saveChapter ]
+	                                                                                     super connectPresenters.
+	                                                                                     editorPresenter whenSubmitDo: [ :aString |
+		                                                                                     self saveFrom: aString ]
 ]
 
 { #category : 'accessing' }
@@ -34,14 +49,18 @@ LogosEditorView >> editorPresenter [
 { #category : 'events' }
 LogosEditorView >> eventChapterSelected: aLogosChapterSelected [
 
-	self model: aLogosChapterSelected chapter
+	                                                                                     book := aLogosChapterSelected book.
+	                                                                                     self model: aLogosChapterSelected chapter
 ]
 
 { #category : 'initialization' }
 LogosEditorView >> initializePanelWidget: aPanelWidgetPresenter [
 
-	super initializePanelWidget: aPanelWidgetPresenter.
-	aPanelWidgetPresenter whenSaveDo: [ :ann | ann success: self saveChapter ]
+	                                                                                     super initializePanelWidget:
+		                                                                                     aPanelWidgetPresenter.
+	                                                                                     aPanelWidgetPresenter whenSaveDo: [ :ann |
+		                                                                                     ann success:
+			                                                                                     (self saveFrom: editorPresenter text) ]
 ]
 
 { #category : 'initialization' }
@@ -79,10 +98,21 @@ LogosEditorView >> registerToEvents [
 
 { #category : 'actions' }
 LogosEditorView >> saveChapter [
+	                                                                                     "Save the current editor text into the loaded chapter and its folder."
 
-	model isNil ifTrue: [ ^ true ].
-	model text: editorPresenter text.
-	^ true
+	                                                                                     ^ self saveFrom: editorPresenter text
+]
+
+{ #category : 'actions' }
+LogosEditorView >> saveFrom: aString [
+	                                                                                     "Update the loaded chapter with aString and persist it through the book when the book has a root folder; answer whether something was saved."
+
+	                                                                                     model isNil ifTrue: [ ^ false ].
+	                                                                                     model text: aString.
+	                                                                                     (book isNil or: [ book rootFolder isNil ])
+		                                                                                     ifTrue: [ ^ true ].
+	                                                                                     book saveChapter: model.
+	                                                                                     ^ true
 ]
 
 { #category : 'updating' }

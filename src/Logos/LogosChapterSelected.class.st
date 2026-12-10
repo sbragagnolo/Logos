@@ -5,7 +5,8 @@ Class {
 	#name : 'LogosChapterSelected',
 	#superclass : 'PulsarAnnouncement',
 	#instVars : [
-		'chapter'
+		'chapter',
+		'book'
 	],
 	#category : 'Logos-Announcements',
 	#package : 'Logos',
@@ -15,9 +16,28 @@ Class {
 { #category : 'instance creation' }
 LogosChapterSelected class >> on: aLogosChapter [
 
-	^ self new
-		  chapter: aLogosChapter;
-		  yourself
+	                                                                                       ^ self on: aLogosChapter book: nil
+]
+
+{ #category : 'instance creation' }
+LogosChapterSelected class >> on: aLogosChapter book: aLogosBook [
+
+	                                                                                     ^ self new
+		                                                                                       chapter: aLogosChapter;
+		                                                                                       book: aLogosBook;
+		                                                                                       yourself
+]
+
+{ #category : 'accessing' }
+LogosChapterSelected >> book [
+
+	                                                                                     ^ book
+]
+
+{ #category : 'accessing' }
+LogosChapterSelected >> book: aLogosBook [
+
+	                                                                                     book := aLogosBook
 ]
 
 { #category : 'accessing' }

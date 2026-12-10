@@ -6,7 +6,9 @@ Class {
 	#superclass : 'TestCase',
 	#instVars : [
 		'view',
-		'chapter'
+		'chapter',
+		'root',
+		'book'
 	],
 	#category : 'Logos-Tests-View',
 	#package : 'Logos-Tests',
@@ -18,6 +20,25 @@ LogosEditorViewTest >> setUp [
 
 	super setUp.
 	chapter := LogosChapter new title: 'La fundación de Wutan'
+]
+
+{ #category : 'tests' }
+LogosEditorViewTest >> testChapterSelectionCarriesBookAndChapter [
+
+	                                                                                     | book2 selection |
+	                                                                                     book2 := LogosBook newWutan.
+	                                                                                     view := LogosEditorView basicNew.
+	                                                                                     view initialize.
+	                                                                                     selection := LogosChapterSelected
+		                                                                                                  on:
+		                                                                                                  book2 parts first chapters
+			                                                                                                  first
+		                                                                                                  book: book2.
+	                                                                                     view eventChapterSelected: selection.
+	                                                                                     self assert:
+		                                                                                     view model
+		                                                                                     == book2 parts first chapters first.
+	                                                                                     self assert: view book == book2
 ]
 
 { #category : 'tests' }
@@ -48,6 +69,46 @@ LogosEditorViewTest >> testSaveChapterPersistsEditorText [
 ]
 
 { #category : 'tests' }
+LogosEditorViewTest >> testSaveFromPersistsChapterInFolder [
+
+	                                                                                     | book2 selection chapterFolder |
+	                                                                                     book2 := LogosBook newWutan.
+	                                                                                     root := (FileLocator temp
+	                                                                                              / 'logos-editor-store-tests'
+	                                                                                              / UUID new asString)
+		                                                                                             ensureCreateDirectory.
+	                                                                                     [
+		                                                                                     book2 saveTo: root.
+		                                                                                     view := LogosEditorView basicNew.
+		                                                                                     view initialize.
+		                                                                                     selection := LogosChapterSelected
+			                                                                                                  on:
+			                                                                                                  book2 parts first chapters
+				                                                                                                  first
+			                                                                                                  book: book2.
+		                                                                                     view eventChapterSelected: selection.
+		                                                                                     view editorPresenter text: 'texto previo'.
+		                                                                                     self assert:
+			                                                                                     (view saveFrom:
+				                                                                                      'contenido desde el editor').
+		                                                                                     chapterFolder := root / 'parts'
+		                                                                                                      /
+		                                                                                                      '01-primera-parte-origenes-y-linaje'
+		                                                                                                      / 'chapters'
+		                                                                                                      /
+		                                                                                                      '01-la-fundacion-de-wutan'.
+		                                                                                     self
+			                                                                                     assert:
+			                                                                                     (chapterFolder
+			                                                                                      / 'chapter.la-fundacion-de-wutan.md'
+				                                                                                      readStreamDo: [ :eachStream |
+				                                                                                      eachStream contents ])
+			                                                                                     equals: 'contenido desde el editor' ]
+		                                                                                     ensure: [ root ensureDeleteAll ].
+	                                                                                     root := nil
+]
+
+{ #category : 'tests' }
 LogosEditorViewTest >> testSaveShortcutPersistsChapterText [
 
 	chapter := LogosChapter new title: 'Capítulo Ctrl S'.
@@ -62,11 +123,11 @@ LogosEditorViewTest >> testSaveShortcutPersistsChapterText [
 ]
 
 { #category : 'tests' }
-LogosEditorViewTest >> testSaveWithoutModelReturnsTrue [
+LogosEditorViewTest >> testSaveWithoutModelReturnsFalse [
 
-	view := LogosEditorView basicNew.
-	view initialize.
-	self assert: view saveChapter
+	                                                                                     view := LogosEditorView basicNew.
+	                                                                                     view initialize.
+	                                                                                     self deny: view saveChapter
 ]
 
 { #category : 'tests' }

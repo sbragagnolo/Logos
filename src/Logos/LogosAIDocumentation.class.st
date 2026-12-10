@@ -100,6 +100,33 @@ LogosAIDocumentation class >> featureLogosBase [
 **Last modified**: 2026-12-06T23:50:19'
 ]
 
+{ #category : 'features' }
+LogosAIDocumentation class >> featureTreeAndPersistence [
+	                                                                                     "Document the tree-model refactor and the folder persistence batch (December 2026)."
+
+	                                                                                     ^ '# Feature: Logos tree model and folder persistence
+
+**Branch**: `feature/logos-base`
+**Batch**: reviewer-chosen refactoring proposals P1 + P4, and P2 extended with real folder persistence.
+
+**Model refactor (P1)**: new abstract `LogosTreeItem` (title, `treeChildren`, `activateOn:` contract); `LogosBook`, `LogosPart` and `LogosChapter` subclass it. Duplicated accessors and the silent part activation no-op were removed; chapter `treeChildren` is inherited as empty; the factory `titled:` is defined once on `LogosTreeItem` and `LogosEpisode` keeps its own `titled:` (not a tree node).
+
+**Selection announcement (P2 wiring)**: `LogosChapterSelected` carries `chapter` and `book` (factory `on:book:`, with `on:` kept for compatibility); `LogosBookView` announces the selection with its model; `LogosEditorView` remembers the book and saves chapters through it.
+
+**Saving (P2)**: single pipeline `LogosEditorView >> saveFrom:` used by Ctrl+S (editor internal action), the explicit submit (now consuming the submitted text) and the panel save request; saving with no loaded chapter answers false; `saveChapter` delegates to `saveFrom:`.
+
+**Folder persistence (P2)**: new `LogosStore` (tag Persistence) reads and writes the tree below `LogosBook >> rootFolder`:
+- `book.ston`: title plus the ordered part folder list.
+- `parts/<NN-slug>/part.<slug>.ston` (title plus ordered chapter folder list) and a `resources/` folder per part (figures and part material).
+- Chapter folders: `chapter.<slug>.ston` (title) plus `chapter.<slug>.md` (the text, single source of truth).
+- `characters/<NN-slug>/character.<slug>.ston` (name, birth and death date and place, styles, knownMasters referenced by slug) plus `resources/`.
+- `episodes/<NN-slug>/episode.<slug>.ston` (title, date, place, context, impact, participants by slug) plus `resources/`.
+- `sources/<NN-slug>/source.<slug>.ston` (name, quote, notes, relative sourceReference) plus `resources/`.
+Folder names are a zero-padded index plus a deterministic slug (lowercase, Spanish accents transliterated, non alphanumerics folded into one hyphen). A title rename writes the new folder on save and the old folder remains until a cleanup sweep. Public API: `LogosBook >> saveTo:`, `saveChapter:`, class `loadFrom:`; a book without a root folder stays purely in memory.
+
+**Tests**: `LogosStoreTest` (slugs, full tree layout, round trip with relations and order, chapter md write, rename behavior, sources with relative reference) and `LogosEditorViewTest` updated (save without model answers false, selection carries book, editor content reaches the folder). Full suite 54/54 green headless.'
+]
+
 { #category : 'documentation' }
 LogosAIDocumentation class >> testingStrategy [
 
