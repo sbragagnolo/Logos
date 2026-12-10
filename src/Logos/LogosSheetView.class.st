@@ -338,7 +338,9 @@ LogosSheetView >> initializePresenters [
 	notebookPresenter
 		addPage: (SpNotebookPage title: 'Personaje' provider: [ characterPage ]);
 		addPage: (SpNotebookPage title: 'Episodio' provider: [ episodePage ]).
-	self layout: notebookPresenter
+	self layout: (SpBoxLayout newTopToBottom
+		add: notebookPresenter expand: true;
+		yourself)
 
 ]
 

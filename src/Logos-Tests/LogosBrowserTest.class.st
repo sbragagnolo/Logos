@@ -28,6 +28,30 @@ LogosBrowserTest >> testBookViewModelIsTheBook [
 ]
 
 { #category : 'tests' }
+LogosBrowserTest >> testBrowserComposesFourPanels [
+
+	                                                                                     self
+		                                                                                     assert:
+		                                                                                     (browser presenters select: [
+			                                                                                      :eachPresenter |
+			                                                                                      eachPresenter class name
+			                                                                                      = #SpPanelWidgetPresenter ]) size
+		                                                                                     equals: 4.
+	                                                                                     self
+		                                                                                     assert:
+			                                                                                     (browser presenters anySatisfy: [
+					                                                                                      :eachPresenter |
+					                                                                                      eachPresenter class = LogosBookView
+						                                                                                      or: [
+						                                                                                      eachPresenter class = LogosCastView
+							                                                                                      or: [
+							                                                                                      eachPresenter class = LogosEditorView
+								                                                                                      or: [
+								                                                                                      eachPresenter class = LogosSheetView ] ] ] ])
+		                                                                                     equals: false
+]
+
+{ #category : 'tests' }
 LogosBrowserTest >> testBrowserModelIsTheBook [
 
 	self assert: browser model == book

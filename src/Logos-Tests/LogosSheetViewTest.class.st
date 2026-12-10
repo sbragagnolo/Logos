@@ -69,6 +69,23 @@ LogosSheetViewTest >> testEpisodeSelectionLoadsValues [
 ]
 
 { #category : 'tests' }
+LogosSheetViewTest >> testLayoutIsASpecLayout [
+
+	self assert: (view layout isKindOf: SpExecutableLayout)
+
+]
+
+{ #category : 'tests' }
+LogosSheetViewTest >> testNotebookHasTwoPagesWithTitles [
+
+	self
+		assert: (view notebookPresenter pages size) equals: 2;
+		assert: (view notebookPresenter pages first title) equals: 'Personaje';
+		assert: (view notebookPresenter pages last title) equals: 'Episodio'
+
+]
+
+{ #category : 'tests' }
 LogosSheetViewTest >> testRemoveSelectedCharacterStyleRemovesIt [
 
 	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).

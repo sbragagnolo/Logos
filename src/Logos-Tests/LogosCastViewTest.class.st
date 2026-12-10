@@ -109,6 +109,15 @@ LogosCastViewTest >> testEpisodiosSectionExposesBookEpisodes [
 ]
 
 { #category : 'tests' }
+LogosCastViewTest >> testLayoutIsASpecLayout [
+
+	view := LogosCastView basicNew.
+	view initialize.
+	self assert: (view layout isKindOf: SpExecutableLayout)
+
+]
+
+{ #category : 'tests' }
 LogosCastViewTest >> testPersonajesSectionExposesBookCharacters [
 
 	view := LogosCastView basicNew.
