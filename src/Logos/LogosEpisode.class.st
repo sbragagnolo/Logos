@@ -113,6 +113,14 @@ LogosEpisode >> place: aString [
 	place := aString
 ]
 
+{ #category : 'saving' }
+LogosEpisode >> saveOn: aLogosBook [
+	"Persist me through aLogosBook folder store."
+
+	aLogosBook saveEpisode: self
+
+]
+
 { #category : 'accessing' }
 LogosEpisode >> title [
 

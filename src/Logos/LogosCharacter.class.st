@@ -139,6 +139,14 @@ LogosCharacter >> printOn: aStream [
 	aStream nextPutAll: name
 ]
 
+{ #category : 'saving' }
+LogosCharacter >> saveOn: aLogosBook [
+	"Persist me through aLogosBook folder store."
+
+	aLogosBook saveCharacter: self
+
+]
+
 { #category : 'accessing' }
 LogosCharacter >> styles [
 

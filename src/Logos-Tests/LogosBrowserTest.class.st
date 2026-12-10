@@ -58,3 +58,12 @@ LogosBrowserTest >> testComposesEditorView [
 	view := browser findPresenterClass: LogosEditorView.
 	self assert: view class equals: LogosEditorView
 ]
+
+{ #category : 'tests' }
+LogosBrowserTest >> testComposesSheetView [
+
+	| sheetView |
+	sheetView := browser findPresenterClass: LogosSheetView.
+	self assert: sheetView class equals: LogosSheetView
+
+]

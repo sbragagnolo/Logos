@@ -299,6 +299,23 @@ LogosStore >> saveChapter: aLogosChapter [
 ]
 
 { #category : 'saving' }
+LogosStore >> saveCharacter: aLogosCharacter [
+	"Write the folder of one character: data file plus resources folder."
+
+	| characterIndex characterFolder |
+	book rootFolder isNil
+		ifTrue: [ self error: 'The book has no root folder yet' ].
+	characterIndex := book characters indexOf: aLogosCharacter.
+	characterIndex = 0
+		ifTrue: [ self error: 'The character is not part of the book' ].
+	characterFolder := book rootFolder / 'characters' / (self folderNameFor: aLogosCharacter index: characterIndex).
+	characterFolder ensureCreateDirectory.
+	(characterFolder / 'resources') ensureCreateDirectory.
+	self writeCharacterSton: aLogosCharacter on: characterFolder
+
+]
+
+{ #category : 'saving' }
 LogosStore >> saveCharacters [
 
 	| charactersFolder |
@@ -310,6 +327,23 @@ LogosStore >> saveCharacters [
 		eachCharacterFolder ensureCreateDirectory.
 		(eachCharacterFolder / 'resources') ensureCreateDirectory.
 		self writeCharacterSton: eachCharacter on: eachCharacterFolder ]
+
+]
+
+{ #category : 'saving' }
+LogosStore >> saveEpisode: aLogosEpisode [
+	"Write the folder of one episode: data file plus resources folder."
+
+	| episodeIndex episodeFolder |
+	book rootFolder isNil
+		ifTrue: [ self error: 'The book has no root folder yet' ].
+	episodeIndex := book episodes indexOf: aLogosEpisode.
+	episodeIndex = 0
+		ifTrue: [ self error: 'The episode is not part of the book' ].
+	episodeFolder := book rootFolder / 'episodes' / (self folderNameFor: aLogosEpisode index: episodeIndex).
+	episodeFolder ensureCreateDirectory.
+	(episodeFolder / 'resources') ensureCreateDirectory.
+	self writeEpisodeSton: aLogosEpisode on: episodeFolder
 
 ]
 

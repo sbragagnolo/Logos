@@ -144,6 +144,26 @@ LogosBook >> saveChapter: aLogosChapter [
 ]
 
 { #category : 'saving' }
+LogosBook >> saveCharacter: aLogosCharacter [
+	"Persist one character (and update its folder) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+
+	rootFolder isNil
+		ifTrue: [ ^ self ].
+	(LogosStore on: self) saveCharacter: aLogosCharacter
+
+]
+
+{ #category : 'saving' }
+LogosBook >> saveEpisode: aLogosEpisode [
+	"Persist one episode (and update its folder) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+
+	rootFolder isNil
+		ifTrue: [ ^ self ].
+	(LogosStore on: self) saveEpisode: aLogosEpisode
+
+]
+
+{ #category : 'saving' }
 LogosBook >> saveTo: aFileReference [
 	"Write the complete book tree below aFileReference and remember it as my root folder."
 
