@@ -6,7 +6,8 @@ Class {
 	#superclass : 'PulsarBaseView',
 	#instVars : [
 		'editorPresenter',
-		'book'
+		'book',
+		'stashedTexts'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -37,7 +38,8 @@ LogosEditorView >> book: aLogosBook [
 LogosEditorView >> connectPresenters [
 
 	super connectPresenters.
-	editorPresenter whenSubmitDo: [ :aString | self saveFrom: aString ]
+	editorPresenter whenSubmitDo: [ :aString | self saveFrom: aString ].
+	editorPresenter whenTextChangedDo: [ self refreshTitle ]
 
 ]
 
@@ -50,24 +52,27 @@ LogosEditorView >> editorPresenter [
 { #category : 'events' }
 LogosEditorView >> eventChapterSelected: aLogosChapterSelected [
 
+	self stashCurrentText.
 	book := aLogosChapterSelected book.
-	self model: (aLogosChapterSelected chapter)
+	self model: aLogosChapterSelected chapter
 
 ]
 
 { #category : 'events' }
 LogosEditorView >> eventCharacterSelected: aLogosCharacterSelected [
 
+	self stashCurrentText.
 	book := aLogosCharacterSelected book.
-	self model: (aLogosCharacterSelected character)
+	self model: aLogosCharacterSelected character
 
 ]
 
 { #category : 'events' }
 LogosEditorView >> eventEpisodeSelected: aLogosEpisodeSelected [
 
+	self stashCurrentText.
 	book := aLogosEpisodeSelected book.
-	self model: (aLogosEpisodeSelected episode)
+	self model: aLogosEpisodeSelected episode
 
 ]
 
@@ -83,12 +88,28 @@ LogosEditorView >> initializePanelWidget: aPanelWidgetPresenter [
 LogosEditorView >> initializePresenters [
 
 	super initializePresenters.
+	stashedTexts := IdentityDictionary new.
 	editorPresenter := self instantiate: SeEditorPresenter.
 	editorPresenter addStyle: 'editor'.
 	editorPresenter language: 'markdown'.
 	self layout: (SpBoxLayout newTopToBottom
-			 add: editorPresenter expand: true;
-			 yourself)
+		add: editorPresenter expand: true;
+		yourself)
+
+]
+
+{ #category : 'monitoring' }
+LogosEditorView >> isDirty [
+	                                                                                     "Answer whether the loaded entity has unsaved markdown edits (typed here or kept in the stash)."
+
+	                                                                                     model ifNil: [ ^ false ].
+	                                                                                     stashedTexts ifNil: [
+		                                                                                     stashedTexts := IdentityDictionary new ].
+	                                                                                     (stashedTexts at: model ifAbsent: [ nil ])
+		                                                                                     ifNil: [
+		                                                                                     ^ editorPresenter text
+		                                                                                       ~= (model markdownContent ifNil: [ '' ]) ]
+		                                                                                     ifNotNil: [ ^ true ]
 ]
 
 { #category : 'private' }
@@ -101,8 +122,12 @@ LogosEditorView >> panelPlaced: aPanelWidgetPresenter [
 { #category : 'private' }
 LogosEditorView >> refreshTitle [
 
-	model isNil ifTrue: [ ^ self ].
-	self withPanelWidgetDo: [ :panel | panel title: model displayName ]
+	model isNil
+		ifTrue: [ ^ self ].
+	self withPanelWidgetDo: [ :panel |
+		self isDirty
+			ifTrue: [ panel title: '• ' , (model displayName) ]
+			ifFalse: [ panel title: (model displayName) ] ]
 
 ]
 
@@ -129,14 +154,44 @@ LogosEditorView >> saveChapter [
 
 { #category : 'actions' }
 LogosEditorView >> saveFrom: aString [
-	"Update the markdown document of the loaded entity (chapter text, character biography or episode narration) and persist it through the book when the book has a root folder; answer whether something was saved."
+	                                                                                     "Update the markdown document of the loaded entity and persist it through the book when the book has a root folder; answer whether something was saved."
 
-	model isNil
-		ifTrue: [ ^ false ].
-	model markdownContent: aString.
-	(book notNil and: [ book rootFolder notNil ])
-		ifTrue: [ model persistUsing: book ].
-	^ true
+	                                                                                     model isNil ifTrue: [ ^ false ].
+	                                                                                     model markdownContent: aString.
+	                                                                                     stashedTexts ifNil: [
+		                                                                                     stashedTexts := IdentityDictionary new ].
+	                                                                                     stashedTexts
+		                                                                                     removeKey: model
+		                                                                                     ifAbsent: [ nil ].
+	                                                                                     (book notNil and: [ book rootFolder notNil ])
+		                                                                                     ifTrue: [ model persistUsing: book ].
+	                                                                                     self refreshTitle.
+	                                                                                     ^ true
+]
+
+{ #category : 'stashing' }
+LogosEditorView >> stashCurrentText [
+	                                                                                     "Keep the current editor text for the loaded entity when it differs from the stored markdown, so switching elements does not lose unsaved edits."
+
+	                                                                                     | currentText |
+	                                                                                     model ifNil: [ ^ self ].
+	                                                                                     stashedTexts ifNil: [
+		                                                                                     stashedTexts := IdentityDictionary new ].
+	                                                                                     currentText := editorPresenter text.
+	                                                                                     currentText
+	                                                                                     = (model markdownContent ifNil: [ '' ])
+		                                                                                     ifTrue: [
+		                                                                                     stashedTexts
+			                                                                                     removeKey: model
+			                                                                                     ifAbsent: [ nil ] ]
+		                                                                                     ifFalse: [
+		                                                                                     stashedTexts at: model put: currentText ]
+]
+
+{ #category : 'accessing' }
+LogosEditorView >> stashedTexts [
+
+	^ stashedTexts
 
 ]
 
@@ -145,9 +200,14 @@ LogosEditorView >> updatePresenter [
 
 	                                                                                     super updatePresenter.
 	                                                                                     model isNil ifTrue: [ ^ self ].
-	                                                                                     editorPresenter text:
-		                                                                                     (model markdownContent
-			                                                                                      ifNil: [ '' ]
-			                                                                                      ifNotNil: [ model markdownContent ]).
+	                                                                                     stashedTexts ifNil: [
+		                                                                                     stashedTexts := IdentityDictionary new ].
+	                                                                                     (stashedTexts at: model ifAbsent: [ nil ])
+		                                                                                     ifNil: [
+		                                                                                     editorPresenter text:
+			                                                                                     (model markdownContent ifNil: [ '' ]) ]
+		                                                                                     ifNotNil: [
+		                                                                                     editorPresenter text:
+			                                                                                     (stashedTexts at: model ifAbsent: [ nil ]) ].
 	                                                                                     self refreshTitle
 ]

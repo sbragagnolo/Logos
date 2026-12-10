@@ -69,6 +69,19 @@ LogosEditorViewTest >> testEpisodeSelectionLoadsNarration [
 ]
 
 { #category : 'tests' }
+LogosEditorViewTest >> testIsDirtyTracksUnsavedTyping [
+
+	book := LogosBook newWutan.
+	view := LogosEditorView basicNew.
+	view initialize.
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	self deny: view isDirty.
+	view editorPresenter text: 'algo cambiado sin guardar'.
+	self assert: view isDirty
+
+]
+
+{ #category : 'tests' }
 LogosEditorViewTest >> testLanguageManagerUnderstandsLanguageResolution [
 
 	view := LogosEditorView basicNew.
@@ -96,6 +109,21 @@ LogosEditorViewTest >> testSaveChapterPersistsEditorText [
 	view editorPresenter text: 'Texto del capítulo guardado'.
 	view saveChapter.
 	self assert: chapter text equals: 'Texto del capítulo guardado'
+]
+
+{ #category : 'tests' }
+LogosEditorViewTest >> testSaveClearsStashAndDirtyState [
+
+	book := LogosBook newWutan.
+	view := LogosEditorView basicNew.
+	view initialize.
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	view editorPresenter text: 'biografia que sera salvada'.
+	self assert: view isDirty.
+	self assert: (view saveFrom: view editorPresenter text).
+	self deny: view isDirty.
+	self assert: view stashedTexts isEmpty
+
 ]
 
 { #category : 'tests' }
@@ -210,4 +238,35 @@ LogosEditorViewTest >> testSetModelBeforeInitializationLoadsChapterText [
 	view setModelBeforeInitialization: chapter.
 	view initialize.
 	self assert: view editorPresenter text equals: chapter text
+]
+
+{ #category : 'tests' }
+LogosEditorViewTest >> testSwitchingEntitiesKeepsUnsavedText [
+
+	book := LogosBook newWutan.
+	view := LogosEditorView basicNew.
+	view initialize.
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	view editorPresenter text: 'biografia editada sin guardar'.
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters second) book: book).
+	self assert: (view editorPresenter text) equals: (book characters second biography).
+	view eventChapterSelected: (LogosChapterSelected on: (book parts first chapters first) book: book).
+	self assert: (view editorPresenter text) equals: (book parts first chapters first text).
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	self assert: (view editorPresenter text) equals: 'biografia editada sin guardar'
+
+]
+
+{ #category : 'tests' }
+LogosEditorViewTest >> testUnchangedSwitchDoesNotCreateStash [
+
+	book := LogosBook newWutan.
+	view := LogosEditorView basicNew.
+	view initialize.
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters second) book: book).
+	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
+	self assert: view stashedTexts isEmpty.
+	self deny: view isDirty
+
 ]
