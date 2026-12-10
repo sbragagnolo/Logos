@@ -23,7 +23,9 @@ LogosBrowser >> initializeDefaultWorkspace [
 
 	super initializeDefaultWorkspace.
 	self addPresenterClass: LogosBookView model: self model.
+	self addPresenterClass: LogosCastView model: self model.
 	self addPresenterClass: LogosEditorView
+
 ]
 
 { #category : 'initialization' }

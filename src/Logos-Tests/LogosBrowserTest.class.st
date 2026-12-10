@@ -42,6 +42,16 @@ LogosBrowserTest >> testComposesBookView [
 ]
 
 { #category : 'tests' }
+LogosBrowserTest >> testComposesCastView [
+
+	| castView |
+	castView := browser findPresenterClass: LogosCastView.
+	self assert: castView class equals: LogosCastView.
+	self assert: castView model == book
+
+]
+
+{ #category : 'tests' }
 LogosBrowserTest >> testComposesEditorView [
 
 	| view |
