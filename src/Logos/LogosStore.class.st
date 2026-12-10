@@ -511,13 +511,16 @@ LogosStore >> writeSourceSton: aLogosResource on: aSourceFolder [
 { #category : 'writing' }
 LogosStore >> writeSton: aDictionary on: aFileReference [
 
-	aFileReference writeStreamDo: [ :eachStream | eachStream nextPutAll: (STON toString: aDictionary) ]
-
+	                                                                                     aFileReference deleteIfAbsent: [ 0 ].
+	                                                                                     aFileReference writeStreamDo: [ :eachStream |
+		                                                                                     eachStream nextPutAll:
+			                                                                                     (STON toString: aDictionary) ]
 ]
 
 { #category : 'writing' }
 LogosStore >> writeText: aString on: aFileReference [
 
-	aFileReference writeStreamDo: [ :eachStream | eachStream nextPutAll: aString ]
-
+	                                                                                     aFileReference deleteIfAbsent: [ 0 ].
+	                                                                                     aFileReference writeStreamDo: [ :eachStream |
+		                                                                                     eachStream nextPutAll: aString ]
 ]

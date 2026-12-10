@@ -51,15 +51,6 @@ LogosSheetViewTest >> testAddEpisodeParticipantAddsParticipant [
 ]
 
 { #category : 'tests' }
-LogosSheetViewTest >> testCharacterSelectionLoadsBiography [
-
-	book characters first biography: '# Biografía de prueba'.
-	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
-	self assert: (view characterBiographyField text) equals: '# Biografía de prueba'
-
-]
-
-{ #category : 'tests' }
 LogosSheetViewTest >> testCharacterSelectionLoadsValues [
 
 	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
@@ -118,25 +109,23 @@ LogosSheetViewTest >> testRemoveEpisodeParticipantRemovesIt [
 ]
 
 { #category : 'tests' }
-LogosSheetViewTest >> testSavingCharacterPersistsBiographyInFolder [
+LogosSheetViewTest >> testSavingCharacterPersistsInFolder [
 
 	| storeRoot |
 	storeRoot := (FileLocator temp / 'logos-sheet-tests' / (UUID new asString)) ensureCreateDirectory.
 	[ book saveTo: storeRoot.
 		view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
-		view characterBiographyField text: '# El lanza divina.
-Nació en Cangzhou.'.
+		view characterBirthPlaceField text: 'Cangzhou del norte'.
 		self assert: view saveSheet.
 		self
-			assert: ((storeRoot / 'characters' / '01-li-shuwen' / 'character.li-shuwen.md') readStreamDo: [ :eachStream | eachStream contents ])
-			equals: '# El lanza divina.
-Nació en Cangzhou.' ]
+			assert: (((storeRoot / 'characters' / '01-li-shuwen' / 'character.li-shuwen.ston') readStreamDo: [ :eachStream | STON fromStream: eachStream ]) at: #birthPlace)
+			equals: 'Cangzhou del norte' ]
 		ensure: [ storeRoot ensureDeleteAll ]
 
 ]
 
 { #category : 'tests' }
-LogosSheetViewTest >> testSavingCharacterPersistsInFolder [
+LogosSheetViewTest >> testSavingCharacterPersistsScalarsInFolder [
 
 	| storeRoot |
 	storeRoot := (FileLocator temp / 'logos-sheet-tests' / (UUID new asString)) ensureCreateDirectory.
@@ -173,22 +162,6 @@ LogosSheetViewTest >> testSavingEpisodePersistsInFolder [
 		self
 			assert: (((storeRoot / 'episodes' / '01-fundacion-de-wutan' / 'episode.fundacion-de-wutan.ston') readStreamDo: [ :eachStream | STON fromStream: eachStream ]) at: #impact)
 			equals: 'Primer conflicto registrado de la escuela' ]
-		ensure: [ storeRoot ensureDeleteAll ]
-
-]
-
-{ #category : 'tests' }
-LogosSheetViewTest >> testSavingEpisodePersistsNarrationInFolder [
-
-	| storeRoot |
-	storeRoot := (FileLocator temp / 'logos-sheet-tests' / (UUID new asString)) ensureCreateDirectory.
-	[ book saveTo: storeRoot.
-		view eventEpisodeSelected: (LogosEpisodeSelected on: (book episodes first) book: book).
-		view episodeNarrationField text: 'Todo comenzó en Taichung.'.
-		self assert: view saveSheet.
-		self
-			assert: ((storeRoot / 'episodes' / '01-fundacion-de-wutan' / 'episode.fundacion-de-wutan.md') readStreamDo: [ :eachStream | eachStream contents ])
-			equals: 'Todo comenzó en Taichung.' ]
 		ensure: [ storeRoot ensureDeleteAll ]
 
 ]

@@ -27,6 +27,29 @@ LogosChapter >> initialize [
 ]
 
 { #category : 'accessing' }
+LogosChapter >> markdownContent [
+
+	"The single markdown document of a chapter is its text."
+
+	^ text
+
+]
+
+{ #category : 'accessing' }
+LogosChapter >> markdownContent: aString [
+
+	text := aString
+
+]
+
+{ #category : 'saving' }
+LogosChapter >> persistUsing: aLogosBook [
+
+	aLogosBook saveChapter: self
+
+]
+
+{ #category : 'accessing' }
 LogosChapter >> text [
 
 	^ text

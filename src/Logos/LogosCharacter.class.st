@@ -138,6 +138,22 @@ LogosCharacter >> knowsMaster: aLogosCharacter [
 ]
 
 { #category : 'accessing' }
+LogosCharacter >> markdownContent [
+
+	"The single markdown document of a character is its biography."
+
+	^ biography
+
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> markdownContent: aString [
+
+	biography := aString
+
+]
+
+{ #category : 'accessing' }
 LogosCharacter >> name [
 
 	^ name
@@ -147,6 +163,13 @@ LogosCharacter >> name [
 LogosCharacter >> name: aString [
 
 	name := aString
+]
+
+{ #category : 'saving' }
+LogosCharacter >> persistUsing: aLogosBook [
+
+	aLogosBook saveCharacter: self
+
 ]
 
 { #category : 'printing' }

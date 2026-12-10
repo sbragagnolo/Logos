@@ -99,6 +99,22 @@ LogosEpisode >> initialize [
 ]
 
 { #category : 'accessing' }
+LogosEpisode >> markdownContent [
+
+	"The single markdown document of an episode is its narration."
+
+	^ narration
+
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> markdownContent: aString [
+
+	narration := aString
+
+]
+
+{ #category : 'accessing' }
 LogosEpisode >> narration [
 
 	^ narration
@@ -115,6 +131,13 @@ LogosEpisode >> narration: aString [
 LogosEpisode >> participants [
 
 	^ participants
+]
+
+{ #category : 'saving' }
+LogosEpisode >> persistUsing: aLogosBook [
+
+	aLogosBook saveEpisode: self
+
 ]
 
 { #category : 'accessing' }

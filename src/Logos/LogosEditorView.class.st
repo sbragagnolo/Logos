@@ -51,7 +51,23 @@ LogosEditorView >> editorPresenter [
 LogosEditorView >> eventChapterSelected: aLogosChapterSelected [
 
 	book := aLogosChapterSelected book.
-	self model: aLogosChapterSelected chapter
+	self model: (aLogosChapterSelected chapter)
+
+]
+
+{ #category : 'events' }
+LogosEditorView >> eventCharacterSelected: aLogosCharacterSelected [
+
+	book := aLogosCharacterSelected book.
+	self model: (aLogosCharacterSelected character)
+
+]
+
+{ #category : 'events' }
+LogosEditorView >> eventEpisodeSelected: aLogosEpisodeSelected [
+
+	book := aLogosEpisodeSelected book.
+	self model: (aLogosEpisodeSelected episode)
 
 ]
 
@@ -86,14 +102,21 @@ LogosEditorView >> panelPlaced: aPanelWidgetPresenter [
 LogosEditorView >> refreshTitle [
 
 	model isNil ifTrue: [ ^ self ].
-	self withPanelWidgetDo: [ :panel | panel title: model title ]
+	self withPanelWidgetDo: [ :panel | panel title: model displayName ]
+
 ]
 
-{ #category : 'initialization' }
+{ #category : 'events' }
 LogosEditorView >> registerToEvents [
 
 	super registerToEvents.
-	self announcer when: LogosChapterSelected send: #eventChapterSelected: to: self
+	self announcer when: LogosChapterSelected send: #eventChapterSelected: to: self.
+	self announcer when: LogosCharacterSelected send: #eventCharacterSelected: to: self.
+	self announcer when: LogosEpisodeSelected send: #eventEpisodeSelected: to: self.
+	self notificationCenter when: LogosChapterSelected send: #eventChapterSelected: to: self.
+	self notificationCenter when: LogosCharacterSelected send: #eventCharacterSelected: to: self.
+	self notificationCenter when: LogosEpisodeSelected send: #eventEpisodeSelected: to: self
+
 ]
 
 { #category : 'actions' }
@@ -106,14 +129,13 @@ LogosEditorView >> saveChapter [
 
 { #category : 'actions' }
 LogosEditorView >> saveFrom: aString [
-	"Update the loaded chapter with aString and persist it through the book when the book has a root folder; answer whether something was saved."
+	"Update the markdown document of the loaded entity (chapter text, character biography or episode narration) and persist it through the book when the book has a root folder; answer whether something was saved."
 
 	model isNil
 		ifTrue: [ ^ false ].
-	model text: aString.
-	(book isNil or: [ book rootFolder isNil ])
-		ifTrue: [ ^ true ].
-	book saveChapter: model.
+	model markdownContent: aString.
+	(book notNil and: [ book rootFolder notNil ])
+		ifTrue: [ model persistUsing: book ].
 	^ true
 
 ]
@@ -121,8 +143,11 @@ LogosEditorView >> saveFrom: aString [
 { #category : 'updating' }
 LogosEditorView >> updatePresenter [
 
-	super updatePresenter.
-	model isNil ifTrue: [ ^ self ].
-	editorPresenter text: model text.
-	self refreshTitle
+	                                                                                     super updatePresenter.
+	                                                                                     model isNil ifTrue: [ ^ self ].
+	                                                                                     editorPresenter text:
+		                                                                                     (model markdownContent
+			                                                                                      ifNil: [ '' ]
+			                                                                                      ifNotNil: [ model markdownContent ]).
+	                                                                                     self refreshTitle
 ]
