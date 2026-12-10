@@ -91,3 +91,13 @@ LogosBrowserTest >> testComposesSheetView [
 	self assert: sheetView class equals: LogosSheetView
 
 ]
+
+{ #category : 'tests' }
+LogosBrowserTest >> testEditorAndSheetPanelsMustStayOpen [
+
+	self assert: LogosEditorView mustStayOpen.
+	self assert: LogosSheetView mustStayOpen.
+	self deny: LogosBookView mustStayOpen.
+	self deny: LogosCastView mustStayOpen
+
+]

@@ -20,6 +20,14 @@ LogosEditorView class >> defaultPanelPosition [
 	^ SpPanelPosition centerArea
 ]
 
+{ #category : 'defaults' }
+LogosEditorView class >> mustStayOpen [
+	"The reviewer decided the markdown editor panel must not be closable."
+
+	^ true
+
+]
+
 { #category : 'accessing' }
 LogosEditorView >> book [
 	"Answer the book owning the loaded chapter, remembered from the last selection announcement so saves can reach the persistence layer."
@@ -114,7 +122,8 @@ LogosEditorView >> isDirty [
 LogosEditorView >> panelPlaced: aPanelWidgetPresenter [
 
 	super panelPlaced: aPanelWidgetPresenter.
-	self refreshTitle
+	self pinned: self class mustStayOpen
+
 ]
 
 { #category : 'private' }

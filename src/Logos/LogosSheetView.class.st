@@ -35,6 +35,14 @@ Class {
 	#tag : 'View'
 }
 
+{ #category : 'defaults' }
+LogosSheetView class >> mustStayOpen [
+	"The reviewer decided the sheet panel must not be closable."
+
+	^ true
+
+]
+
 { #category : 'actions' }
 LogosSheetView >> addCharacterStyle [
 
@@ -446,7 +454,7 @@ LogosSheetView >> notebookPresenter [
 LogosSheetView >> panelPlaced: aPanelWidgetPresenter [
 
 	super panelPlaced: aPanelWidgetPresenter.
-	self refreshTitle
+	self pinned: self class mustStayOpen
 
 ]
 
