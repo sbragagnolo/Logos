@@ -16,28 +16,30 @@ Class {
 { #category : 'instance creation' }
 LogosChapterSelected class >> on: aLogosChapter [
 
-	                                                                                       ^ self on: aLogosChapter book: nil
+	^ self on: aLogosChapter book: nil
+
 ]
 
 { #category : 'instance creation' }
 LogosChapterSelected class >> on: aLogosChapter book: aLogosBook [
 
-	                                                                                     ^ self new
-		                                                                                       chapter: aLogosChapter;
-		                                                                                       book: aLogosBook;
-		                                                                                       yourself
+	^ self new
+		chapter: aLogosChapter;
+		book: aLogosBook;
+		yourself
+
 ]
 
 { #category : 'accessing' }
 LogosChapterSelected >> book [
+	^ book
 
-	                                                                                     ^ book
 ]
 
 { #category : 'accessing' }
 LogosChapterSelected >> book: aLogosBook [
+	book := aLogosBook
 
-	                                                                                     book := aLogosBook
 ]
 
 { #category : 'accessing' }

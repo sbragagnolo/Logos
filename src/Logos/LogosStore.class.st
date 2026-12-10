@@ -182,15 +182,14 @@ LogosStore class >> slugFor: aString [
 
 { #category : 'helpers' }
 LogosStore class >> slugFromFolderName: aFolderName [
-	                                                                                     "Answer the slug part of a '<index>-<slug>' folder name."
+	"Answer the slug part of a '<index>-<slug>' folder name."
 
-	                                                                                     | separatorIndex |
-	                                                                                     separatorIndex := aFolderName indexOf: $-.
-	                                                                                     separatorIndex isZero ifTrue: [
-		                                                                                     ^ aFolderName ].
-	                                                                                     ^ aFolderName
-		                                                                                       copyFrom: separatorIndex + 1
-		                                                                                       to: aFolderName size
+	| separatorIndex |
+	separatorIndex := aFolderName indexOf: $-.
+	separatorIndex isZero
+		ifTrue: [ ^ aFolderName ].
+	^ aFolderName copyFrom: separatorIndex + 1 to: aFolderName size
+
 ]
 
 { #category : 'slug' }
@@ -217,18 +216,16 @@ LogosStore >> book: aLogosBook [
 
 { #category : 'helpers' }
 LogosStore >> displayNameFor: anEntity [
+	^ (anEntity respondsTo: #title)
+		ifTrue: [ anEntity title ]
+		ifFalse: [ anEntity name ]
 
-	                                                                                     ^ (anEntity respondsTo: #title)
-		                                                                                       ifTrue: [ anEntity title ]
-		                                                                                       ifFalse: [ anEntity name ]
 ]
 
 { #category : 'helpers' }
 LogosStore >> folderNameFor: anEntity index: anIndex [
+	^ (self paddedIndexFor: anIndex) , '-' , (self slugFor: (self displayNameFor: anEntity))
 
-	                                                                                   ^ (self paddedIndexFor: anIndex) , '-'
-	                                                                                   ,
-	                                                                                   (self slugFor: (self displayNameFor: anEntity))
 ]
 
 { #category : 'initialization' }
@@ -240,25 +237,24 @@ LogosStore >> initialize [
 
 { #category : 'helpers' }
 LogosStore >> paddedIndexFor: anIndex [
+	^ (anIndex printString size < 2
+		ifTrue: [ '0' , anIndex printString ]
+		ifFalse: [ anIndex printString ])
 
-	                                                                                    ^ anIndex printString size < 2
-		                                                                                    ifTrue: [ '0' , anIndex printString ]
-		                                                                                    ifFalse: [ anIndex printString ]
 ]
 
 { #category : 'helpers' }
 LogosStore >> relativePathFor: aFileReference [
-	                                                                                     "Answer the path of aFileReference relative to the book root folder when it lives inside it; the full path otherwise; empty when there is none."
+	"Answer the path of aFileReference relative to the book root folder when it lives inside it; the full path otherwise; empty when there is none."
 
-	                                                                                     | eachName rootPrefix |
-	                                                                                     aFileReference ifNil: [ ^ '' ].
-	                                                                                     eachName := aFileReference fullName.
-	                                                                                     rootPrefix := self root fullName , '/'.
-	                                                                                     (eachName beginsWith: rootPrefix) ifTrue: [
-		                                                                                     ^ eachName
-			                                                                                       copyFrom: rootPrefix size + 1
-			                                                                                       to: eachName size ].
-	                                                                                     ^ eachName
+	| eachName rootPrefix |
+	aFileReference ifNil: [ ^ '' ].
+	eachName := aFileReference fullName.
+	rootPrefix := (self root fullName) , '/'.
+	(eachName beginsWith: rootPrefix)
+		ifTrue: [ ^ eachName copyFrom: rootPrefix size + 1 to: eachName size ].
+	^ eachName
+
 ]
 
 { #category : 'accessing' }
@@ -305,70 +301,49 @@ LogosStore >> saveChapter: aLogosChapter [
 { #category : 'saving' }
 LogosStore >> saveCharacters [
 
-	                                     | charactersFolder |
-	                                     charactersFolder := book rootFolder / 'characters'.
-	                                     charactersFolder ensureCreateDirectory.
-	                                     book characters withIndexDo: [ :eachCharacter :eachIndex |
-			                                                           | eachCharacterFolder |
-			                                                           eachCharacterFolder := charactersFolder
-			                                                                                                       /
-			                                                                                                       (self
-				                                      folderNameFor: eachCharacter
-				                                      index: eachIndex).
-			                                                           eachCharacterFolder ensureCreateDirectory.
-			                                                           (eachCharacterFolder / 'resources') ensureCreateDirectory.
-			                                                           self writeCharacterSton: eachCharacter on: eachCharacterFolder ]
+	| charactersFolder |
+	charactersFolder := book rootFolder / 'characters'.
+	charactersFolder ensureCreateDirectory.
+	book characters withIndexDo: [ :eachCharacter :eachIndex |
+		| eachCharacterFolder |
+		eachCharacterFolder := charactersFolder / (self folderNameFor: eachCharacter index: eachIndex).
+		eachCharacterFolder ensureCreateDirectory.
+		(eachCharacterFolder / 'resources') ensureCreateDirectory.
+		self writeCharacterSton: eachCharacter on: eachCharacterFolder ]
+
 ]
 
 { #category : 'saving' }
 LogosStore >> saveEpisodes [
 
-	 | episodesFolder |
-	 episodesFolder := book rootFolder / 'episodes'.
-	 episodesFolder ensureCreateDirectory.
-	 book episodes withIndexDo: [ :eachEpisode :eachIndex |
-			                                                                                  | eachEpisodeFolder |
-			                                                                                  eachEpisodeFolder := episodesFolder
-			                                                                                                        /
-			                                                                                                        (self
-				                                                            folderNameFor: eachEpisode
-				                                                            index: eachIndex).
-			                                                                                  eachEpisodeFolder ensureCreateDirectory.
-			                                                                                  (eachEpisodeFolder / 'resources')
-				                                                                                  ensureCreateDirectory.
-			                                                                                  self
-				                                                                                  writeEpisodeSton: eachEpisode
-				                                                                                  on: eachEpisodeFolder ]
+	| episodesFolder |
+	episodesFolder := book rootFolder / 'episodes'.
+	episodesFolder ensureCreateDirectory.
+	book episodes withIndexDo: [ :eachEpisode :eachIndex |
+		| eachEpisodeFolder |
+		eachEpisodeFolder := episodesFolder / (self folderNameFor: eachEpisode index: eachIndex).
+		eachEpisodeFolder ensureCreateDirectory.
+		(eachEpisodeFolder / 'resources') ensureCreateDirectory.
+		self writeEpisodeSton: eachEpisode on: eachEpisodeFolder ]
+
 ]
 
 { #category : 'saving' }
 LogosStore >> saveParts [
 
-	                                      | partsFolder |
-	                                      partsFolder := book rootFolder / 'parts'.
-	                                      partsFolder ensureCreateDirectory.
-	                                      book parts withIndexDo: [ :eachPart :eachIndex |
-			                                                                                  | eachPartFolder |
-			                                                                                  eachPartFolder := partsFolder
-			                                                                                                    /
-			                                                                                                    (self
-				                                                                                                     folderNameFor: eachPart
-				                                                                                                     index: eachIndex).
-			                                                                                  eachPartFolder ensureCreateDirectory.
-			                                                                                  (eachPartFolder / 'resources')
-				                                                                                  ensureCreateDirectory.
-			                                                                                  (eachPartFolder / 'chapters')
-				                                                                                  ensureCreateDirectory.
-			                                                                                  eachPart chapters withIndexDo: [
-				                                                                                  :eachChapter
-				                                                                                  :eachChapterIndex |
-				                                                                                  self
-					                                                                                  writeChapterFiles: eachChapter
-					                                                                                  in: eachPartFolder / 'chapters'
-					                                                                                  index: eachChapterIndex ].
-			                                                                                  self
-				                                                                                  writePartSton: eachPart
-				                                                                                  on: eachPartFolder ]
+	| partsFolder |
+	partsFolder := book rootFolder / 'parts'.
+	partsFolder ensureCreateDirectory.
+	book parts withIndexDo: [ :eachPart :eachIndex |
+		| eachPartFolder |
+		eachPartFolder := partsFolder / (self folderNameFor: eachPart index: eachIndex).
+		eachPartFolder ensureCreateDirectory.
+		(eachPartFolder / 'resources') ensureCreateDirectory.
+		(eachPartFolder / 'chapters') ensureCreateDirectory.
+		eachPart chapters withIndexDo: [ :eachChapter :eachChapterIndex |
+			self writeChapterFiles: eachChapter in: (eachPartFolder / 'chapters') index: eachChapterIndex ].
+		self writePartSton: eachPart on: eachPartFolder ]
+
 ]
 
 { #category : 'saving' }
@@ -387,211 +362,102 @@ LogosStore >> saveSources [
 
 { #category : 'helpers' }
 LogosStore >> slugFor: aString [
+	^ self class slugFor: aString
 
-	                                                                                     ^ self class slugFor: aString
 ]
 
 { #category : 'writing' }
 LogosStore >> writeBookStonOn: aRootFolder [
-	                                                                                  "Write the book index file: its title and the ordered list of part folder names."
+	"Write the book index file: its title and the ordered list of part folder names."
 
-	                                                                                  | partFolderNames |
-	                                                                                  partFolderNames := book parts
-		                                                                                                     withIndexCollect: [
-		                                                                                                     :eachPart
-		                                                                                                     :eachIndex |
-		                                                                                                     self
-			                                                                                                     folderNameFor: eachPart
-			                                                                                                     index: eachIndex ].
-	                                                                                  self
-		                                                                                  writeSton: (Dictionary new
-				                                                                                   at: #title put: book title;
-				                                                                                   at: #parts put: partFolderNames asArray;
-				                                                                                   yourself)
-		                                                                                  on: aRootFolder / 'book.ston'
+	| partFolderNames |
+	partFolderNames := book parts withIndexCollect: [ :eachPart :eachIndex | self folderNameFor: eachPart index: eachIndex ].
+	self writeSton: (Dictionary new
+		at: #title put: book title;
+		at: #parts put: partFolderNames asArray;
+		yourself) on: (aRootFolder / 'book.ston')
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeChapterFiles: aLogosChapter in: aChaptersFolder index: anIndex [
-	                                                                                  "Write the chapter folder: the STON index with the title and the markdown file with the text."
+	"Write the chapter folder: the STON index with the title and the markdown file with the text."
 
-	                                                                                  | chapterFolder chapterSlug |
-	                                                                                  chapterSlug := self slugFor:
-		                                                                                                 aLogosChapter title.
-	                                                                                  chapterFolder := aChaptersFolder
-	                                                                                                   /
-	                                                                                                   ((self paddedIndexFor: anIndex)
-	                                                                                                    , '-' , chapterSlug).
-	                                                                                  chapterFolder ensureCreateDirectory.
-	                                                                                  self
-		                                                                                  writeSton: (Dictionary new
-				                                                                                   at: #title put: aLogosChapter title;
-				                                                                                   yourself)
-		                                                                                  on:
-		                                                                                  chapterFolder
-		                                                                                  / ('chapter.' , chapterSlug , '.ston').
-	                                                                                  self
-		                                                                                    writeText: aLogosChapter text
-		                                                                                    on:
-		                                                                                    chapterFolder
-		                                                                                   / ('chapter.' , chapterSlug , '.md')
+	| chapterFolder chapterSlug |
+	chapterSlug := self slugFor: aLogosChapter title.
+	chapterFolder := aChaptersFolder / ((self paddedIndexFor: anIndex) , '-' , chapterSlug).
+	chapterFolder ensureCreateDirectory.
+	self writeSton: (Dictionary new
+		at: #title put: aLogosChapter title;
+		yourself) on: (chapterFolder / ('chapter.' , chapterSlug , '.ston')).
+	self writeText: aLogosChapter text on: (chapterFolder / ('chapter.' , chapterSlug , '.md'))
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeCharacterSton: aLogosCharacter on: aCharacterFolder [
 
-	                                                                                  ^ self
-		                                                                                    writeSton: (Dictionary new
-				                                                                                     at: #name put: aLogosCharacter name;
-				                                                                                     at: #birthDate
-				                                                                                     put:
-					                                                                                     (aLogosCharacter birthDate ifNil: [ '' ]);
-				                                                                                     at: #birthPlace
-				                                                                                     put:
-					                                                                                     (aLogosCharacter birthPlace ifNil: [ '' ]);
-				                                                                                     at: #deathDate
-				                                                                                     put:
-					                                                                                     (aLogosCharacter deathDate ifNil: [ '' ]);
-				                                                                                     at: #deathPlace
-				                                                                                     put:
-					                                                                                     (aLogosCharacter deathPlace ifNil: [ '' ]);
-				                                                                                     at: #styles
-				                                                                                     put: aLogosCharacter styles asArray;
-				                                                                                     at: #knownMasters
-				                                                                                     put:
-					                                                                                     (aLogosCharacter knownMasters collect: [
-							                                                                                      :eachMaster |
-							                                                                                      self slugFor: eachMaster name ])
-						                                                                                     asArray;
-				                                                                                     yourself)
-		                                                                                    on:
-		                                                                                    aCharacterFolder
-		                                                                                    /
-		                                                                                    ('character.'
-		                                                                                     , (self slugFor: aLogosCharacter name)
-		                                                                                     , '.ston')
+	^ self writeSton: (Dictionary new
+		at: #name put: aLogosCharacter name;
+		at: #birthDate put: (aLogosCharacter birthDate ifNil: [ '' ]);
+		at: #birthPlace put: (aLogosCharacter birthPlace ifNil: [ '' ]);
+		at: #deathDate put: (aLogosCharacter deathDate ifNil: [ '' ]);
+		at: #deathPlace put: (aLogosCharacter deathPlace ifNil: [ '' ]);
+		at: #styles put: aLogosCharacter styles asArray;
+		at: #knownMasters put: (aLogosCharacter knownMasters collect: [ :eachMaster | self slugFor: eachMaster name ]) asArray;
+		yourself) on: (aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.ston'))
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeEpisodeSton: aLogosEpisode on: aEpisodeFolder [
 
-	                                                                                     ^ self
-		                                                                                                          writeSton:
-			                                                                                                           (Dictionary new
-				                                                                                                            at: #title
-				                                                                                                            put:
-					                                                                                                            aLogosEpisode
-						                                                                                                            title;
-				                                                                                                          writeSourceSton: aLogosResource on: aSourceFolder
+	^ self writeSton: (Dictionary new
+		at: #title put: aLogosEpisode title;
+		at: #date put: (aLogosEpisode date ifNil: [ '' ]);
+		at: #place put: (aLogosEpisode place ifNil: [ '' ]);
+		at: #context put: (aLogosEpisode context ifNil: [ '' ]);
+		at: #impact put: (aLogosEpisode impact ifNil: [ '' ]);
+		at: #participants put: (aLogosEpisode participants collect: [ :eachParticipant | self slugFor: eachParticipant name ]) asArray;
+		yourself) on: (aEpisodeFolder / ('episode.' , (self slugFor: aLogosEpisode title) , '.ston'))
 
-	                                                                                   ^ self
-		                                                                                                          writeSton:
-			                                                                                                           (Dictionary new
-				                                                                                                            at: #name
-				                                                                                                          put:
-					                                                                                                          aLogosResource name;
-				                                                                                                          at: #quote
-				                                                                                                          put:
-					                                                                                                          (aLogosResource
-						                                                                                                           quote ifNil: [
-							                                                                                                           '' ]);
-				                                                                                                          at: #notes
-				                                                                                                          put:
-					                                                                                                          (aLogosResource
-						                                                                                                           notes ifNil: [
-							                                                                                                           '' ]);
-				                                                                                                          at: #sourceReference
-				                                                                                                          put:
-					                                                                                                          (self
-						                                                                                                           relativePathFor:
-							                                                                                                           aLogosResource
-								                                                                                                           sourceReference);
-				                                                                                                          yourself)
-		                                                                                                            on:
-		                                                                                                            aSourceFolder
-		                                                                                                            /
-		                                                                                                            ('source.'
-		                                                                                                           ,
-		                                                                                                           (self slugFor:
-			                                                                                                            aLogosResource name)
-		                                                                                                            , '.ston')
 ]
 
 { #category : 'writing' }
 LogosStore >> writePartSton: aLogosPart on: aPartFolder [
-	                                                                                     "Write the part index file: its title and the ordered list of chapter folder names."
+	"Write the part index file: its title and the ordered list of chapter folder names."
 
-	                                                                                     | chapterFolderNames |
-	                                                                                     chapterFolderNames := aLogosPart chapters
-		                                                                                                           withIndexCollect: [
-		                                                                                                           :eachChapter
-		                                                                                                           :eachIndex |
-		                                                                                                           (self
-			                                                                                                            paddedIndexFor:
-			                                                                                                            eachIndex) , '-'
-		                                                                                                           ,
-		                                                                                                           (self slugFor:
-			                                                                                                            eachChapter title) ].
-	                                                                                     self
-		                                                                                     writeSton: (Dictionary new
-				                                                                                      at: #title put: aLogosPart title;
-				                                                                                      at: #chapters
-				                                                                                      put: chapterFolderNames asArray;
-				                                                                                      yourself)
-		                                                                                     on:
-		                                                                                     aPartFolder
-		                                                                                     /
-		                                                                                     ('part.' , (self slugFor: aLogosPart title)
-		                                                                                      , '.ston')
+	| chapterFolderNames |
+	chapterFolderNames := aLogosPart chapters withIndexCollect: [ :eachChapter :eachIndex | (self paddedIndexFor: eachIndex) , '-' , (self slugFor: eachChapter title) ].
+	self writeSton: (Dictionary new
+		at: #title put: aLogosPart title;
+		at: #chapters put: chapterFolderNames asArray;
+		yourself) on: (aPartFolder / ('part.' , (self slugFor: aLogosPart title) , '.ston'))
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeSourceSton: aLogosResource on: aSourceFolder [
 
-	                                                                                   ^ self
-		                                                                                                          writeSton:
-			                                                                                                           (Dictionary new
-				                                                                                                            at: #name
-				                                                                                                          put:
-					                                                                                                          aLogosResource name;
-				                                                                                                          at: #quote
-				                                                                                                          put:
-					                                                                                                          (aLogosResource
-						                                                                                                           quote ifNil: [
-							                                                                                                           '' ]);
-				                                                                                                          at: #notes
-				                                                                                                          put:
-					                                                                                                          (aLogosResource
-						                                                                                                           notes ifNil: [
-							                                                                                                           '' ]);
-				                                                                                                          at: #sourceReference
-				                                                                                                          put:
-					                                                                                                          (self
-						                                                                                                           relativePathFor:
-							                                                                                                           aLogosResource
-								                                                                                                           sourceReference);
-				                                                                                                          yourself)
-		                                                                                                            on:
-		                                                                                                            aSourceFolder
-		                                                                                                            /
-		                                                                                                            ('source.'
-		                                                                                                           ,
-		                                                                                                           (self slugFor:
-			                                                                                                            aLogosResource name)
-		                                                                                                            , '.ston')
+	^ self writeSton: (Dictionary new
+		at: #name put: aLogosResource name;
+		at: #quote put: (aLogosResource quote ifNil: [ '' ]);
+		at: #notes put: (aLogosResource notes ifNil: [ '' ]);
+		at: #sourceReference put: (self relativePathFor: aLogosResource sourceReference);
+		yourself) on: (aSourceFolder / ('source.' , (self slugFor: aLogosResource name) , '.ston'))
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeSton: aDictionary on: aFileReference [
 
-	                                                                                     aFileReference writeStreamDo: [ :eachStream |
-		                                                                                     eachStream nextPutAll:
-			                                                                                     (STON toString: aDictionary) ]
+	aFileReference writeStreamDo: [ :eachStream | eachStream nextPutAll: (STON toString: aDictionary) ]
+
 ]
 
 { #category : 'writing' }
 LogosStore >> writeText: aString on: aFileReference [
 
-	                                                                                      aFileReference writeStreamDo: [ :eachStream |
-		                                                                                     eachStream nextPutAll: aString ]
+	aFileReference writeStreamDo: [ :eachStream | eachStream nextPutAll: aString ]
+
 ]

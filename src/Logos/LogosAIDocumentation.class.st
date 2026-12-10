@@ -102,9 +102,9 @@ LogosAIDocumentation class >> featureLogosBase [
 
 { #category : 'features' }
 LogosAIDocumentation class >> featureTreeAndPersistence [
-	                                                                                     "Document the tree-model refactor and the folder persistence batch (December 2026)."
+	"Document the tree-model refactor and the folder persistence batch (December 2026)."
 
-	                                                                                     ^ '# Feature: Logos tree model and folder persistence
+	^ '# Feature: Logos tree model and folder persistence
 
 **Branch**: `feature/logos-base`
 **Batch**: reviewer-chosen refactoring proposals P1 + P4, and P2 extended with real folder persistence.
@@ -125,6 +125,7 @@ LogosAIDocumentation class >> featureTreeAndPersistence [
 Folder names are a zero-padded index plus a deterministic slug (lowercase, Spanish accents transliterated, non alphanumerics folded into one hyphen). A title rename writes the new folder on save and the old folder remains until a cleanup sweep. Public API: `LogosBook >> saveTo:`, `saveChapter:`, class `loadFrom:`; a book without a root folder stays purely in memory.
 
 **Tests**: `LogosStoreTest` (slugs, full tree layout, round trip with relations and order, chapter md write, rename behavior, sources with relative reference) and `LogosEditorViewTest` updated (save without model answers false, selection carries book, editor content reaches the folder). Full suite 54/54 green headless.'
+
 ]
 
 { #category : 'documentation' }

@@ -44,12 +44,10 @@ LogosBookView >> libraryPresenter [
 
 { #category : 'announcing' }
 LogosBookView >> notifyChapterSelection: aLogosChapter [
-	                                                                                     "Announce the selected chapter together with its book, so the editor can reach the persistence layer."
+	"Announce the selected chapter together with its book, so the editor can reach the persistence layer."
 
-	                                                                                     self notificationCenter announce:
-		                                                                                     (LogosChapterSelected
-			                                                                                      on: aLogosChapter
-			                                                                                      book: self model)
+	self notificationCenter announce: (LogosChapterSelected on: aLogosChapter book: self model)
+
 ]
 
 { #category : 'private' }
