@@ -100,16 +100,14 @@ LogosEditorView >> initializePresenters [
 
 { #category : 'monitoring' }
 LogosEditorView >> isDirty [
-	                                                                                     "Answer whether the loaded entity has unsaved markdown edits (typed here or kept in the stash)."
+	"Answer whether the loaded entity has unsaved markdown edits (typed here or kept in the stash)."
 
-	                                                                                     model ifNil: [ ^ false ].
-	                                                                                     stashedTexts ifNil: [
-		                                                                                     stashedTexts := IdentityDictionary new ].
-	                                                                                     (stashedTexts at: model ifAbsent: [ nil ])
-		                                                                                     ifNil: [
-		                                                                                     ^ editorPresenter text
-		                                                                                       ~= (model markdownContent ifNil: [ '' ]) ]
-		                                                                                     ifNotNil: [ ^ true ]
+	model ifNil: [ ^ false ].
+	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
+	(stashedTexts at: model ifAbsent: [ nil ])
+		ifNil: [ ^ editorPresenter text ~= (model markdownContent ifNil: [ '' ]) ]
+		ifNotNil: [ ^ true ]
+
 ]
 
 { #category : 'private' }
@@ -154,38 +152,31 @@ LogosEditorView >> saveChapter [
 
 { #category : 'actions' }
 LogosEditorView >> saveFrom: aString [
-	                                                                                     "Update the markdown document of the loaded entity and persist it through the book when the book has a root folder; answer whether something was saved."
+	"Update the markdown document of the loaded entity and persist it through the book when the book has a root folder; answer whether something was saved."
 
-	                                                                                     model isNil ifTrue: [ ^ false ].
-	                                                                                     model markdownContent: aString.
-	                                                                                     stashedTexts ifNil: [
-		                                                                                     stashedTexts := IdentityDictionary new ].
-	                                                                                     stashedTexts
-		                                                                                     removeKey: model
-		                                                                                     ifAbsent: [ nil ].
-	                                                                                     (book notNil and: [ book rootFolder notNil ])
-		                                                                                     ifTrue: [ model persistUsing: book ].
-	                                                                                     self refreshTitle.
-	                                                                                     ^ true
+	model ifNil: [ ^ false ].
+	model markdownContent: aString.
+	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
+	stashedTexts removeKey: model ifAbsent: [ nil ].
+	(book notNil and: [ book rootFolder notNil ])
+		ifTrue: [ model persistUsing: book ].
+	self refreshTitle.
+	^ true
+
 ]
 
 { #category : 'stashing' }
 LogosEditorView >> stashCurrentText [
-	                                                                                     "Keep the current editor text for the loaded entity when it differs from the stored markdown, so switching elements does not lose unsaved edits."
+	"Keep the current editor text for the loaded entity when it differs from the stored markdown, so switching elements does not lose unsaved edits."
 
-	                                                                                     | currentText |
-	                                                                                     model ifNil: [ ^ self ].
-	                                                                                     stashedTexts ifNil: [
-		                                                                                     stashedTexts := IdentityDictionary new ].
-	                                                                                     currentText := editorPresenter text.
-	                                                                                     currentText
-	                                                                                     = (model markdownContent ifNil: [ '' ])
-		                                                                                     ifTrue: [
-		                                                                                     stashedTexts
-			                                                                                     removeKey: model
-			                                                                                     ifAbsent: [ nil ] ]
-		                                                                                     ifFalse: [
-		                                                                                     stashedTexts at: model put: currentText ]
+	| currentText |
+	model ifNil: [ ^ self ].
+	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
+	currentText := editorPresenter text.
+	currentText = (model markdownContent ifNil: [ '' ])
+		ifTrue: [ stashedTexts removeKey: model ifAbsent: [ nil ] ]
+		ifFalse: [ stashedTexts at: model put: currentText ]
+
 ]
 
 { #category : 'accessing' }
@@ -198,16 +189,13 @@ LogosEditorView >> stashedTexts [
 { #category : 'updating' }
 LogosEditorView >> updatePresenter [
 
-	                                                                                     super updatePresenter.
-	                                                                                     model isNil ifTrue: [ ^ self ].
-	                                                                                     stashedTexts ifNil: [
-		                                                                                     stashedTexts := IdentityDictionary new ].
-	                                                                                     (stashedTexts at: model ifAbsent: [ nil ])
-		                                                                                     ifNil: [
-		                                                                                     editorPresenter text:
-			                                                                                     (model markdownContent ifNil: [ '' ]) ]
-		                                                                                     ifNotNil: [
-		                                                                                     editorPresenter text:
-			                                                                                     (stashedTexts at: model ifAbsent: [ nil ]) ].
-	                                                                                     self refreshTitle
+	super updatePresenter.
+	model isNil
+		ifTrue: [ ^ self ].
+	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
+	(stashedTexts at: model ifAbsent: [ nil ])
+		ifNil: [ editorPresenter text: (model markdownContent ifNil: [ '' ]) ]
+		ifNotNil: [ editorPresenter text: (stashedTexts at: model ifAbsent: [ nil ]) ].
+	self refreshTitle
+
 ]
