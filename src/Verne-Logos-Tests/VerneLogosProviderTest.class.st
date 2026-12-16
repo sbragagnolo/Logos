@@ -15,6 +15,12 @@ Class {
 	#tag : 'Core'
 }
 
+{ #category : 'accessing' }
+VerneLogosProviderTest >> provider [
+
+	^ provider
+]
+
 { #category : 'running' }
 VerneLogosProviderTest >> setUp [
 
@@ -53,6 +59,62 @@ VerneLogosProviderTest >> testAnnouncementThroughBrowserAppliesPlannedActionAndF
 			assert: (((storeRoot / 'characters' / '01-li-shuwen' / 'character.li-shuwen.md') readStreamDo: [ :eachStream | eachStream contents ]) endsWith: 'Se revela su linaje por el editor.')
 			description: 'la entidad modificada no se volco a su archivo markdown' ]
 		ensure: [ storeRoot ensureDeleteAll. browser withWindowDo: [ :eachWindow | eachWindow close ] ]
+
+]
+
+{ #category : 'tests' }
+VerneLogosProviderTest >> testGrammarCheckToolDetectsIssues [
+
+	| result |
+	result := self provider grammarCheck: 'El texto tiene la palabra palabra repetida y doble puntuacion en el final..'.
+	self
+		assert: (result includesSubstring: 'palabra repetida')
+		description: 'debe detectar la palabra repetida'.
+	self
+		assert: (result includesSubstring: 'doble puntuacion')
+		description: 'debe detectar la doble puntuacion'
+
+]
+
+{ #category : 'tests' }
+VerneLogosProviderTest >> testGrammarCheckToolOnCleanText [
+
+	self assert: ((self provider grammarCheck: 'Un texto limpio, sin problemas de puntuacion.')) equals: 'sin hallazgos gramaticales'
+
+]
+
+{ #category : 'tests' }
+VerneLogosProviderTest >> testRecognizeEntitiesToolDetectsKnownPersonYearAndRelation [
+
+	| result |
+	result := self provider recognizePeopleMomentsAndRelationsIn: 'Li Shuwen fue maestro de Liu Yunqiao. En 1902 llegaron a la escuela.'.
+	self
+		assert: (result includesSubstring: 'Li Shuwen')
+		description: 'debe detectar el personaje conocido'.
+	self
+		assert: (result includesSubstring: '1902')
+		description: 'debe detectar el anio como momento'.
+	self
+		assert: (result includesSubstring: 'maestro de')
+		description: 'debe detectar la relacion maestro de'
+
+]
+
+{ #category : 'tests' }
+VerneLogosProviderTest >> testSpellCheckToolDetectsRepeatedLetters [
+
+	| result |
+	result := self provider spellCheck: 'Hubo una explosion con un sonido mmmm estruendoso.'.
+	self
+		assert: (result includesSubstring: 'repeticion de letra')
+		description: 'debe detectar letras repetidas'
+
+]
+
+{ #category : 'tests' }
+VerneLogosProviderTest >> testSpellCheckToolOnCleanText [
+
+	self assert: ((self provider spellCheck: 'Todo el texto esta bien escrito.')) equals: 'sin posibles errores de tipeo'
 
 ]
 

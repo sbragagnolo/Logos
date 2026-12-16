@@ -38,8 +38,7 @@ LogosBrowser >> agentProvider: aProvider [
 { #category : 'agent' }
 LogosBrowser >> agentsEnabled [
 
-	^ agentsEnabled ifNil: [ agentsEnabled := false ]
-
+	^ agentsEnabled ifNil: [ agentsEnabled := true ]
 ]
 
 { #category : 'agent' }

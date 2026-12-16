@@ -89,6 +89,34 @@ VerneLogosProvider >> book: aLogosBook [
 
 ]
 
+{ #category : 'basic tools' }
+VerneLogosProvider >> candidatePersonTokensIn: aSentence [
+
+	| tokens candidates |
+	tokens := (aSentence splitOn: ' ') collect: [ :eachRawToken |
+		eachRawToken reject: [ :eachCharacter | (eachCharacter isLetter or: [ eachCharacter isDigit ]) not ] ].
+	candidates := OrderedCollection new.
+	tokens doWithIndex: [ :eachToken :eachIndex |
+		| tokensFirst firstCharacter |
+		eachToken isEmpty
+			ifTrue: [ ]
+			ifFalse: [
+				firstCharacter := eachToken first.
+				((eachToken size > 2)
+					and: [ (firstCharacter isUppercase)
+					and: [ ((eachToken allButFirst) allSatisfy: [ :eachCharacter | eachCharacter isLowercase ])
+					and: [ ((firstCharacter isLetter) and: [ (eachIndex > 1) ]) ] ] ])
+					ifTrue: [
+						| isStopword |
+						isStopword := false.
+						#( 'El' 'La' 'Los' 'Las' 'Un' 'Una' 'Y' 'Y' 'Pero' 'Cuando' 'En' 'Se' 'Fue' 'Era' 'Sin' 'Con' 'Desde' 'Al' 'A' 'De' 'Su' 'Todo' ) do: [ :eachStopword |
+							(eachToken = eachStopword) ifTrue: [ isStopword := true ] ].
+						isStopword
+							ifFalse: [ candidates add: eachToken ] ] ] ].
+	^ candidates
+
+]
+
 { #category : 'tools' }
 VerneLogosProvider >> characterNamed: aName [
 
@@ -168,6 +196,24 @@ VerneLogosProvider >> flush: anEntity [
 
 ]
 
+{ #category : 'basic tools' }
+VerneLogosProvider >> grammarCheck: aText [
+
+	| report trimmed |
+	trimmed := aText trimBoth.
+	trimmed isEmpty
+		ifTrue: [ ^ 'sin texto que revisar' ].
+	report := OrderedCollection new.
+	report addAll: (self reportRepeatedWordsIn: trimmed).
+	report addAll: (self reportDoublePunctuationIn: trimmed).
+	report addAll: (self reportMissingSpaceAfterPunctuationIn: trimmed).
+	report addAll: (self reportUnbalancedQuotesIn: trimmed).
+	report
+		ifEmpty: [ ^ 'sin hallazgos gramaticales' ].
+	^ 'hallazgos: ' , (report joinUsing: ' | ')
+
+]
+
 { #category : 'initializing' }
 VerneLogosProvider >> initialize [
 
@@ -178,6 +224,17 @@ VerneLogosProvider >> initialize [
 	tools := OrderedCollection new.
 	self setUrl: 'logos://book'.
 	self setupTools
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> recognizePeopleMomentsAndRelationsIn: aText [
+
+	| trimmed |
+	trimmed := aText trimBoth.
+	trimmed isEmpty
+		ifTrue: [ ^ 'sin texto para reconocer' ].
+	^ (self reportPeopleMomentsAndRelationsIn: trimmed)
+
 ]
 
 { #category : 'initializing' }
@@ -208,9 +265,151 @@ VerneLogosProvider >> refreshTools [
 		prompting: 'Actualiza un campo de un episodio conocido. action y target: titulo, value: campo=valor, campos posibles: date, place, context, impact.'
 		actionBlock: [ :eachAction |
 			self updateEpisodeField: (eachAction at: #target ifAbsent: [ '' ]) assignment: (eachAction at: #value ifAbsent: [ '' ]) ]).
+	tools add: (self toolNamed: 'check_grammar'
+		prompting: 'Revisa la gramatica de un texto. value: el texto a revisar; target vacio.'
+		actionBlock: [ :eachAction |
+			self grammarCheck: (eachAction at: #value ifAbsent: [ '' ]) ]).
+	tools add: (self toolNamed: 'check_spelling'
+		prompting: 'Revisa posibles errores de tipeo de un texto. value: el texto a revisar; target vacio.'
+		actionBlock: [ :eachAction |
+			self spellCheck: (eachAction at: #value ifAbsent: [ '' ]) ]).
+	tools add: (self toolNamed: 'recognize_entities'
+		prompting: 'Reconoce personas, momentos y relaciones en el texto recibido. Devuelve menciones conocidas, posibles personas nuevas, momentos y relaciones. value: el texto a analizar; target vacio.'
+		actionBlock: [ :eachAction |
+			self recognizePeopleMomentsAndRelationsIn: (eachAction at: #value ifAbsent: [ '' ]) ]).
 	tools add: (self toolNamed: 'nothing_relevant'
 		prompting: 'El texto no revela informacion nueva de personajes ni episodios. value: vacio.'
 		actionBlock: [ :eachAction | 'sin cambios' ])
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> relationPhraseIn: aLowercaseSentence [
+
+	| phrases |
+	phrases := #( 'maestro de' 'maestra de' 'padre de' 'madre de' 'hermano de' 'hermana de' 'abuelo de' 'abuela de' 'amigo de' 'amiga de' 'discipulo de' 'esposo de' 'esposa de' ).
+	phrases do: [ :eachPhrase |
+		(aLowercaseSentence includesSubstring: eachPhrase)
+			ifTrue: [ ^ eachPhrase ] ].
+	^ nil
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> reportDoublePunctuationIn: aText [
+
+	| findings |
+	findings := OrderedCollection new.
+	1 to: (aText size - 1) do: [ :eachIndex |
+		| eachMark nextMark |
+		eachMark := aText at: eachIndex.
+		nextMark := aText at: (eachIndex + 1).
+		((eachMark = nextMark) and: [ (',;:!?.' includes: eachMark) ])
+			ifTrue: [ findings add: ('doble puntuacion: ' , (eachMark printString) , ' en posicion ' , (eachIndex printString)) ] ].
+	^ findings
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> reportMissingSpaceAfterPunctuationIn: aText [
+
+	| findings |
+	findings := OrderedCollection new.
+	1 to: (aText size - 1) do: [ :eachIndex |
+		| eachMark nextCharacter |
+		eachMark := aText at: eachIndex.
+		nextCharacter := aText at: (eachIndex + 1).
+		((eachMark = $, or: [ eachMark = $; or: [ eachMark = $: ] ]) and: [ nextCharacter isAlphaNumeric ])
+			ifTrue: [ findings add: ('falta espacio despues de ' , (eachMark printString) , ' en posicion ' , (eachIndex printString)) ] ].
+	^ findings
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> reportPeopleMomentsAndRelationsIn: aText [
+
+	| report sentences knownMentions candidatePersons moments relations |
+	sentences := ((aText copyReplaceAll: '!' with: '.') copyReplaceAll: '?' with: '.') splitOn: '.'.
+	knownMentions := OrderedCollection new.
+	candidatePersons := OrderedCollection new.
+	moments := OrderedCollection new.
+	relations := OrderedCollection new.
+	sentences do: [ :eachSentence |
+			| trimmedSentence sentenceLowercase |
+			trimmedSentence := eachSentence trimBoth.
+			trimmedSentence isEmpty ifFalse: [
+					sentenceLowercase := trimmedSentence asLowercase.
+					book characters do: [ :eachCharacter |
+							(sentenceLowercase includesSubstring: eachCharacter name asLowercase) ifTrue: [
+								(knownMentions includes: eachCharacter name) ifFalse: [ knownMentions add: eachCharacter name ] ] ].
+					(self candidatePersonTokensIn: trimmedSentence) do: [ :eachCandidate |
+							((knownMentions includes: eachCandidate) not and: [ (candidatePersons includes: eachCandidate) not ]) ifTrue: [
+								candidatePersons add: eachCandidate ] ].
+					(self sentenceMentionsAMoment: sentenceLowercase) ifTrue: [
+						(moments includes: trimmedSentence) ifFalse: [ moments add: trimmedSentence ] ].
+					(self relationPhraseIn: sentenceLowercase) ifNotNil: [ :eachPhrase |
+						(relations includes: trimmedSentence) ifFalse: [ relations add: trimmedSentence ] ] ] ].
+	report := OrderedCollection new.
+	report add: 'Personas mencionadas: ' , (knownMentions isEmpty
+			 ifTrue: [ '(ninguna)' ]
+			 ifFalse: [ knownMentions joinUsing: ', ' ]).
+	report add: 'Posibles personas nuevas: ' , (candidatePersons isEmpty
+			 ifTrue: [ '(ninguna)' ]
+			 ifFalse: [ candidatePersons joinUsing: ', ' ]).
+	report add: 'Momentos: ' , (moments isEmpty
+			 ifTrue: [ '(ninguno)' ]
+			 ifFalse: [ moments joinUsing: ' / ' ]).
+	report add: 'Relaciones: ' , (relations isEmpty
+			 ifTrue: [ '(ninguna)' ]
+			 ifFalse: [ relations joinUsing: ' / ' ]).
+	^ report joinUsing: String cr
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> reportRepeatedWordsIn: aText [
+
+	| findings previousToken |
+	findings := OrderedCollection new.
+	previousToken := nil.
+	(aText asLowercase splitOn: ' ') do: [ :eachRawToken |
+		| eachToken |
+		eachToken := eachRawToken reject: [ :eachCharacter | (eachCharacter isLetter or: [ eachCharacter isDigit ]) not ].
+		eachToken size > 1
+			ifTrue: [
+				previousToken = eachToken
+					ifTrue: [ findings add: ('palabra repetida: ' , (eachToken printString)) ].
+				previousToken := eachToken ] ].
+	^ findings
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> reportUnbalancedQuotesIn: aText [
+
+	| quoteCount |
+	quoteCount := 0.
+	aText do: [ :eachCharacter | eachCharacter = $" ifTrue: [ quoteCount := quoteCount + 1 ] ].
+	(quoteCount odd)
+		ifTrue: [ ^ (OrderedCollection with: ('comillas sin cerrar (' , (quoteCount printString) , ')')) ].
+	^ OrderedCollection new
+
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> sentenceMentionsAMoment: aLowercaseSentence [
+
+	(aLowercaseSentence includesSubstring: 'cuando')
+		ifTrue: [ ^ true ].
+	(aLowercaseSentence includesSubstring: 'entonces')
+		ifTrue: [ ^ true ].
+	(aLowercaseSentence includesSubstring: 'despues')
+		ifTrue: [ ^ true ].
+	(aLowercaseSentence includesSubstring: 'al dia siguiente')
+		ifTrue: [ ^ true ].
+	(aLowercaseSentence splitOn: ' ') do: [ :eachToken |
+		((eachToken size = 4) and: [ (eachToken allSatisfy: [ :eachCharacter | eachCharacter isDigit ]) ])
+			ifTrue: [ ^ true ] ].
+	^ false
 
 ]
 
@@ -218,6 +417,33 @@ VerneLogosProvider >> refreshTools [
 VerneLogosProvider >> setupTools [
 
 	self refreshTools
+]
+
+{ #category : 'basic tools' }
+VerneLogosProvider >> spellCheck: aText [
+
+	| report tokens |
+	aText trimBoth isEmpty
+		ifTrue: [ ^ 'sin texto que revisar' ].
+	report := OrderedCollection new.
+	tokens := ((aText asLowercase splitOn: ' ') collect: [ :eachRawToken |
+		eachRawToken reject: [ :eachCharacter | (eachCharacter isLetter or: [ eachCharacter isDigit ]) not ] ]).
+	tokens do: [ :eachToken |
+		eachToken isEmpty
+			ifTrue: [ ]
+			ifFalse: [ | repeatedRun |
+				repeatedRun := 1.
+				2 to: (eachToken size) do: [ :eachIndex |
+					((eachToken at: eachIndex) = (eachToken at: (eachIndex - 1)))
+						ifTrue: [ repeatedRun := repeatedRun + 1 ] ].
+				(repeatedRun >= 3)
+					ifTrue: [ report add: ('posible error de tipeo (repeticion de letra): ' , (eachToken printString)) ].
+				(eachToken size > 18)
+					ifTrue: [ report add: ('posible concatenacion sin espacios: ' , (eachToken printString)) ] ] ].
+	report
+		ifEmpty: [ ^ 'sin posibles errores de tipeo' ].
+	^ 'hallazgos: ' , (report joinUsing: ' | ')
+
 ]
 
 { #category : 'looping' }
