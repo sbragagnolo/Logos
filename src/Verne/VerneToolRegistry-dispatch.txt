@@ -1,0 +1,10 @@
+dispatchAction: aCollection
+	"Dispatch the LLM action to the provider that defines it."
+
+	| theProvider |
+	aCollection isNil ifTrue: [ ^ self summaryForInvalid: '(nil action)' ].
+	aCollection isDictionary ifFalse: [ ^ self summaryForInvalid: '(non-dict action)' ].
+	aCollection includesKey: #action ifFalse: [ ^ self summaryForInvalid: '(action key missing)' ].
+	theProvider := self providers detect: [ :one | one definesAction: (aCollection at: #action) ] ifNone: [ nil ].
+	theProvider ifNil: [ ^ self summaryForInvalid: ('no provider for: ' , (aCollection at: #action)) ].
+	^ theProvider dispatchAction: aCollection

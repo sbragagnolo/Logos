@@ -145,23 +145,18 @@ VerneLogosProvider >> createEpisode: aTitle content: aContent [
 
 { #category : 'looping' }
 VerneLogosProvider >> documentSaved: aLogosDocumentSaved [
-	"Entry point wired by the browser: run the Verne loop over the saved document state. The forked path is protected and logs into the Verne trace."
+	"Entry point wired by the browser: run the Verne loop over the saved document state, synchronously. Errors are captured in the Verne trace. No forks, no extra processes."
 
 	| state trace |
 	book ifNil: [ book := aLogosDocumentSaved book ].
-	trace := (Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ]).
-[ state := self stateFor: aLogosDocumentSaved.
-	verne maxIterations: 6.
-	trace add: 'bucle lanzado (fork) para: ' , ((aLogosDocumentSaved entity) class printString).
-	asynchronous
-		ifTrue: [
-			[ [ verne loopOnState: state ]
-				on: Error
-				do: [ :eachError | trace add: 'error en bucle fork: ' , (eachError printString) ] ] fork ]
-		ifFalse: [ verne loopOnState: state ] ]
-	on: Error
-	do: [ :eachError | trace add: 'error inline: ' , (eachError printString) ]
-
+	trace := Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ].
+	[
+		state := self stateFor: aLogosDocumentSaved.
+		verne maxIterations: 6.
+		trace add: 'bucle lanzado para: ' , aLogosDocumentSaved entity class printString.
+		verne loopOnState: state ]
+		on: Error
+		do: [ :eachError | trace add: 'error en bucle: ' , eachError printString ]
 ]
 
 { #category : 'tools' }
@@ -210,7 +205,6 @@ VerneLogosProvider >> initialize [
 	tools := OrderedCollection new.
 	self setUrl: 'logos://book'.
 	self refreshTools
-
 ]
 
 { #category : 'basic tools' }

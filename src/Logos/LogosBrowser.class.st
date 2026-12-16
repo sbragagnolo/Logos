@@ -61,10 +61,8 @@ LogosBrowser >> disableAgents [
 LogosBrowser >> documentSaved: aLogosDocumentSaved [
 	"The browser owns the agent configuration: when agents are enabled, lazily create a provider for the book on the first save and hand it the document event."
 
-	agentsEnabled
-		ifFalse: [ ^ nil ].
-	^ (self ensureAgentProvider) documentSaved: aLogosDocumentSaved
-
+	agentsEnabled ifFalse: [ ^ nil ].
+	^ self ensureAgentProvider documentSaved: aLogosDocumentSaved
 ]
 
 { #category : 'agent' }

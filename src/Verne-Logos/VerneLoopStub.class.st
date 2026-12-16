@@ -16,13 +16,11 @@ Class {
 { #category : 'looping' }
 VerneLoopStub >> askLlm: aPrompt [
 
-	plannedResponses isEmpty
-		ifTrue: [
+	plannedResponses isEmpty ifTrue: [
 			^ Dictionary new
-				add: 'sin_response' -> '(respuesta sin clave response)';
-				yourself ].
+				  add: 'sin_response' -> '(respuesta sin clave response)';
+				  yourself ].
 	^ plannedResponses removeFirst
-
 ]
 
 { #category : 'accessing' }
@@ -44,13 +42,12 @@ VerneLoopStub >> dispatchAction: aCollection [
 
 	| normalizedActionDict |
 	aCollection ifNil: [ ^ super dispatchAction: nil ].
-	(Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ]) add: 'stub dispatch keys: ' , (aCollection keys printString).
+	(Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ]) add:
+		'stub dispatch keys: ' , aCollection keys printString.
 	normalizedActionDict := Dictionary new.
-	aCollection keysAndValuesDo: [ :eachKey :eachValue |
-		normalizedActionDict at: (eachKey asSymbol) put: (eachValue asString) ].
-	(Smalltalk globals at: #ZzzVerneTrace) add: 'stub normalized: ' , (normalizedActionDict printString).
+	aCollection keysAndValuesDo: [ :eachKey :eachValue | normalizedActionDict at: eachKey asSymbol put: eachValue asString ].
+	(Smalltalk globals at: #ZzzVerneTrace) add: 'stub normalized: ' , normalizedActionDict printString.
 	^ super dispatchAction: normalizedActionDict
-
 ]
 
 { #category : 'initializing' }
@@ -65,7 +62,6 @@ VerneLoopStub >> initialize [
 	modelName := 'stub'.
 	toolRegistry := VerneToolRegistry new.
 	history := OrderedCollection new
-
 ]
 
 { #category : 'looping' }
