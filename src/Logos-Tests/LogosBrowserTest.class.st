@@ -29,13 +29,14 @@ LogosBrowserTest >> testAgentsDisabledByDefaultDoesNotCreateProvider [
 	| theChar theEditor |
 	browser disableAgents.
 	self deny: browser agentsEnabled.
-	self assert: browser agentProvider isNil.
+	self assert: (browser agentProvider) isNil.
 	theChar := book characters first.
 	theEditor := browser findPresenterClass: LogosEditorView.
 	theEditor eventChapterSelected: (LogosChapterSelected on: theChar book: book).
 	theEditor saveFrom: 'texto guardado con agentes deshabilitados.'.
-	self assert: browser agentProvider isNil.
-	self assert: theChar biography equals: 'texto guardado con agentes deshabilitados.'
+	self assert: (browser agentProvider) isNil.
+	self assert: (theChar biography) equals: 'texto guardado con agentes deshabilitados.'
+
 ]
 
 { #category : 'tests' }

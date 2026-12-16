@@ -1,5 +1,5 @@
 "
-I am the Verne provider that integrates the Logos book with an agent loop. When a LogosDocumentSaved announcement arrives (via LogosEventsHub) I build the state (document kind, name, previous and new text, known entities index) and run Verne loopOnState: so the LLM steers a sequence of Logos actions; each action mutates the model and flushes the touched entity to disk. Configured with an LLM url and model name (Ollama style by default), forked by default.
+I am the Verne provider that integrates the Logos book with an agent loop. When a LogosDocumentSaved announcement arrives I build the state (document kind, name, previous and new text, known entities index) and run Verne loopOnState: so the language model steers a sequence of Logos actions; each action mutates the model and flushes the touched entity to disk through the book persistence path.
 "
 Class {
 	#name : 'VerneLogosProvider',
@@ -14,27 +14,12 @@ Class {
 	#tag : 'Core'
 }
 
-{ #category : 'integrating' }
-VerneLogosProvider class >> installFor: aLogosBook [
-
-	"Create a provider for the book, register it into the default Verne loop and subscribe it to the Logos events hub."
-
-	| provider |
-	provider := self onBook: aLogosBook.
-	provider verne toolRegistry registerProvider: provider.
-	provider subscribeToLogosEvents.
-	^ provider
-
-]
-
 { #category : 'instance creation' }
 VerneLogosProvider class >> onBook: aLogosBook [
 
 	^ self new
-		book: aLogosBook;
-		setupTools;
-		yourself
-
+		  book: aLogosBook;
+		  yourself
 ]
 
 { #category : 'tools' }
@@ -97,19 +82,17 @@ VerneLogosProvider >> candidatePersonTokensIn: aSentence [
 		eachRawToken reject: [ :eachCharacter | (eachCharacter isLetter or: [ eachCharacter isDigit ]) not ] ].
 	candidates := OrderedCollection new.
 	tokens doWithIndex: [ :eachToken :eachIndex |
-		| tokensFirst firstCharacter |
 		eachToken isEmpty
-			ifTrue: [ ]
-			ifFalse: [
+			ifTrue: [ nil ]
+			ifFalse: [ | firstCharacter isStopword |
 				firstCharacter := eachToken first.
-				((eachToken size > 2)
-					and: [ (firstCharacter isUppercase)
+				((firstCharacter isUppercase)
+					and: [ (eachToken size > 2)
 					and: [ ((eachToken allButFirst) allSatisfy: [ :eachCharacter | eachCharacter isLowercase ])
-					and: [ ((firstCharacter isLetter) and: [ (eachIndex > 1) ]) ] ] ])
+					and: [ (eachIndex > 1) and: [ (candidates includes: eachToken) not ] ] ] ])
 					ifTrue: [
-						| isStopword |
 						isStopword := false.
-						#( 'El' 'La' 'Los' 'Las' 'Un' 'Una' 'Y' 'Y' 'Pero' 'Cuando' 'En' 'Se' 'Fue' 'Era' 'Sin' 'Con' 'Desde' 'Al' 'A' 'De' 'Su' 'Todo' ) do: [ :eachStopword |
+						#( 'El' 'La' 'Los' 'Las' 'Un' 'Una' 'Pero' 'Cuando' 'En' 'Se' 'Fue' 'Era' 'Sin' 'Con' 'Desde' 'Al' ) do: [ :eachStopword |
 							(eachToken = eachStopword) ifTrue: [ isStopword := true ] ].
 						isStopword
 							ifFalse: [ candidates add: eachToken ] ] ] ].
@@ -162,19 +145,22 @@ VerneLogosProvider >> createEpisode: aTitle content: aContent [
 
 { #category : 'looping' }
 VerneLogosProvider >> documentSaved: aLogosDocumentSaved [
-	"Entry point subscribed to LogosEventsHub: run the Verne loop over the saved document state."
+	"Entry point wired by the browser: run the Verne loop over the saved document state. The forked path is protected and logs into the Verne trace."
 
-	| state |
+	| state trace |
 	book ifNil: [ book := aLogosDocumentSaved book ].
-	[ state := self stateFor: aLogosDocumentSaved.
+	trace := (Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ]).
+[ state := self stateFor: aLogosDocumentSaved.
 	verne maxIterations: 6.
+	trace add: 'bucle lanzado (fork) para: ' , ((aLogosDocumentSaved entity) class printString).
 	asynchronous
-		ifTrue: [ [ verne loopOnState: state ] fork ]
+		ifTrue: [
+			[ [ verne loopOnState: state ]
+				on: Error
+				do: [ :eachError | trace add: 'error en bucle fork: ' , (eachError printString) ] ] fork ]
 		ifFalse: [ verne loopOnState: state ] ]
-		on: Error
-		do: [ :e |
-			Transcript show: '[Verne-Logos] error en el bucle: ' , (e printString).
-			Transcript cr ]
+	on: Error
+	do: [ :eachError | trace add: 'error inline: ' , (eachError printString) ]
 
 ]
 
@@ -223,7 +209,8 @@ VerneLogosProvider >> initialize [
 	asynchronous := true.
 	tools := OrderedCollection new.
 	self setUrl: 'logos://book'.
-	self setupTools
+	self refreshTools
+
 ]
 
 { #category : 'basic tools' }
@@ -329,40 +316,34 @@ VerneLogosProvider >> reportMissingSpaceAfterPunctuationIn: aText [
 VerneLogosProvider >> reportPeopleMomentsAndRelationsIn: aText [
 
 	| report sentences knownMentions candidatePersons moments relations |
-	sentences := ((aText copyReplaceAll: '!' with: '.') copyReplaceAll: '?' with: '.') splitOn: '.'.
+	sentences := (((aText copyReplaceAll: '!' with: '.') copyReplaceAll: '?' with: '.') splitOn: '.').
 	knownMentions := OrderedCollection new.
 	candidatePersons := OrderedCollection new.
 	moments := OrderedCollection new.
 	relations := OrderedCollection new.
 	sentences do: [ :eachSentence |
-			| trimmedSentence sentenceLowercase |
-			trimmedSentence := eachSentence trimBoth.
-			trimmedSentence isEmpty ifFalse: [
-					sentenceLowercase := trimmedSentence asLowercase.
-					book characters do: [ :eachCharacter |
-							(sentenceLowercase includesSubstring: eachCharacter name asLowercase) ifTrue: [
-								(knownMentions includes: eachCharacter name) ifFalse: [ knownMentions add: eachCharacter name ] ] ].
-					(self candidatePersonTokensIn: trimmedSentence) do: [ :eachCandidate |
-							((knownMentions includes: eachCandidate) not and: [ (candidatePersons includes: eachCandidate) not ]) ifTrue: [
-								candidatePersons add: eachCandidate ] ].
-					(self sentenceMentionsAMoment: sentenceLowercase) ifTrue: [
-						(moments includes: trimmedSentence) ifFalse: [ moments add: trimmedSentence ] ].
-					(self relationPhraseIn: sentenceLowercase) ifNotNil: [ :eachPhrase |
-						(relations includes: trimmedSentence) ifFalse: [ relations add: trimmedSentence ] ] ] ].
+		| trimmedSentence sentenceLowercase |
+		trimmedSentence := eachSentence trimBoth.
+		trimmedSentence isEmpty
+			ifFalse: [
+				sentenceLowercase := trimmedSentence asLowercase.
+				book characters do: [ :eachCharacter |
+					(sentenceLowercase includesSubstring: (eachCharacter name asLowercase))
+						ifTrue: [ (knownMentions includes: (eachCharacter name)) ifFalse: [ knownMentions add: (eachCharacter name) ] ] ].
+				(self candidatePersonTokensIn: trimmedSentence) do: [ :eachCandidate |
+					((knownMentions includes: eachCandidate) not and: [ (candidatePersons includes: eachCandidate) not ])
+						ifTrue: [ candidatePersons add: eachCandidate ] ].
+				(self sentenceMentionsAMoment: sentenceLowercase)
+					ifTrue: [ (moments includes: trimmedSentence) ifFalse: [ moments add: trimmedSentence ] ].
+				(self relationPhraseIn: sentenceLowercase)
+					ifNotNil: [ :eachPhrase | (relations includes: trimmedSentence) ifFalse: [ relations add: trimmedSentence ] ] ] ].
 	report := OrderedCollection new.
-	report add: 'Personas mencionadas: ' , (knownMentions isEmpty
-			 ifTrue: [ '(ninguna)' ]
-			 ifFalse: [ knownMentions joinUsing: ', ' ]).
-	report add: 'Posibles personas nuevas: ' , (candidatePersons isEmpty
-			 ifTrue: [ '(ninguna)' ]
-			 ifFalse: [ candidatePersons joinUsing: ', ' ]).
-	report add: 'Momentos: ' , (moments isEmpty
-			 ifTrue: [ '(ninguno)' ]
-			 ifFalse: [ moments joinUsing: ' / ' ]).
-	report add: 'Relaciones: ' , (relations isEmpty
-			 ifTrue: [ '(ninguna)' ]
-			 ifFalse: [ relations joinUsing: ' / ' ]).
-	^ report joinUsing: String cr
+	report add: ('Personas mencionadas: ' , ((knownMentions isEmpty) ifTrue: [ '(ninguna)' ] ifFalse: [ (knownMentions joinUsing: ', ') ])).
+	report add: ('Posibles personas nuevas: ' , ((candidatePersons isEmpty) ifTrue: [ '(ninguna)' ] ifFalse: [ (candidatePersons joinUsing: ', ') ])).
+	report add: ('Momentos: ' , ((moments isEmpty) ifTrue: [ '(ninguno)' ] ifFalse: [ (moments joinUsing: ' / ') ])).
+	report add: ('Relaciones: ' , ((relations isEmpty) ifTrue: [ '(ninguna)' ] ifFalse: [ (relations joinUsing: ' / ') ])).
+	^ (report joinUsing: String cr)
+
 ]
 
 { #category : 'basic tools' }
@@ -413,12 +394,6 @@ VerneLogosProvider >> sentenceMentionsAMoment: aLowercaseSentence [
 
 ]
 
-{ #category : 'initializing' }
-VerneLogosProvider >> setupTools [
-
-	self refreshTools
-]
-
 { #category : 'basic tools' }
 VerneLogosProvider >> spellCheck: aText [
 
@@ -430,7 +405,7 @@ VerneLogosProvider >> spellCheck: aText [
 		eachRawToken reject: [ :eachCharacter | (eachCharacter isLetter or: [ eachCharacter isDigit ]) not ] ]).
 	tokens do: [ :eachToken |
 		eachToken isEmpty
-			ifTrue: [ ]
+			ifTrue: [ nil ]
 			ifFalse: [ | repeatedRun |
 				repeatedRun := 1.
 				2 to: (eachToken size) do: [ :eachIndex |
@@ -468,16 +443,6 @@ VerneLogosProvider >> stateFor: aLogosDocumentSaved [
 
 ]
 
-{ #category : 'subscribing' }
-VerneLogosProvider >> subscribeToLogosEvents [
-
-	LogosEventsHub current
-		when: LogosDocumentSaved
-		send: #documentSaved:
-		to: self
-
-]
-
 { #category : 'initializing' }
 VerneLogosProvider >> toolNamed: aString prompting: aPromptingString actionBlock: aBlock [
 
@@ -486,13 +451,6 @@ VerneLogosProvider >> toolNamed: aString prompting: aPromptingString actionBlock
 		prompting: aPromptingString;
 		actionBlock: aBlock;
 		yourself
-
-]
-
-{ #category : 'subscribing' }
-VerneLogosProvider >> unsubscribeFromLogosEvents [
-
-	LogosEventsHub current unsubscribe: self
 
 ]
 

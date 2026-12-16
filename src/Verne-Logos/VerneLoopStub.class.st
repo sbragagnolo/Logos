@@ -16,21 +16,41 @@ Class {
 { #category : 'looping' }
 VerneLoopStub >> askLlm: aPrompt [
 
-	^ plannedResponses
-		ifNotEmpty: [ plannedResponses removeFirst ]
-		ifEmpty: [ Dictionary new
-			add: 'response' -> '{"action": "nothing_relevant", "target": "", "value": ""}';
-			yourself ]
+	plannedResponses isEmpty
+		ifTrue: [
+			^ Dictionary new
+				add: 'sin_response' -> '(respuesta sin clave response)';
+				yourself ].
+	^ plannedResponses removeFirst
+
+]
+
+{ #category : 'accessing' }
+VerneLoopStub >> asynchronous [
+
+	^ false
+
+]
+
+{ #category : 'accessing' }
+VerneLoopStub >> asynchronous: aBoolean [
+	"los stubs corren siempre sincronos"
 
 ]
 
 { #category : 'looping' }
 VerneLoopStub >> dispatchAction: aCollection [
+	"Normalize string keys into symbols before dispatching; tolereates nil actions."
 
 	| normalizedActionDict |
+	aCollection ifNil: [ ^ super dispatchAction: nil ].
+	(Smalltalk globals at: #ZzzVerneTrace ifAbsentPut: [ OrderedCollection new ]) add: 'stub dispatch keys: ' , (aCollection keys printString).
 	normalizedActionDict := Dictionary new.
-	aCollection keysAndValuesDo: [ :eachKey :eachValue | normalizedActionDict at: eachKey asSymbol put: eachValue asString ].
+	aCollection keysAndValuesDo: [ :eachKey :eachValue |
+		normalizedActionDict at: (eachKey asSymbol) put: (eachValue asString) ].
+	(Smalltalk globals at: #ZzzVerneTrace) add: 'stub normalized: ' , (normalizedActionDict printString).
 	^ super dispatchAction: normalizedActionDict
+
 ]
 
 { #category : 'initializing' }
