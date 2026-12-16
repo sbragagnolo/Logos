@@ -6,7 +6,9 @@ Class {
 	#superclass : 'TestCase',
 	#instVars : [
 		'browser',
-		'book'
+		'book',
+		'view',
+		'agentProvider'
 	],
 	#category : 'Logos-Tests-Browser',
 	#package : 'Logos-Tests',
@@ -19,6 +21,20 @@ LogosBrowserTest >> setUp [
 	super setUp.
 	book := LogosBook newWutan.
 	browser := LogosBrowser newApplication: PulsarApplication running model: book snapshot: PulsarNULLSnapshot new
+]
+
+{ #category : 'tests' }
+LogosBrowserTest >> testAgentsDisabledByDefaultDoesNotCreateProvider [
+
+	| theChar theEditor |
+	self deny: browser agentsEnabled.
+	self assert: browser agentProvider isNil.
+	theChar := book characters first.
+	theEditor := browser findPresenterClass: LogosEditorView.
+	theEditor eventChapterSelected: (LogosChapterSelected on: theChar book: book).
+	theEditor saveFrom: 'texto guardado sin agentes.'.
+	self assert: browser agentProvider isNil.
+	self assert: theChar biography equals: 'texto guardado sin agentes.'
 ]
 
 { #category : 'tests' }
@@ -100,4 +116,17 @@ LogosBrowserTest >> testEditorAndSheetPanelsMustStayOpen [
 	self deny: LogosBookView mustStayOpen.
 	self deny: LogosCastView mustStayOpen
 
+]
+
+{ #category : 'tests' }
+LogosBrowserTest >> testEnablingAgentsLazilyCreatesProviderOnFirstSave [
+
+	| theChar |
+	browser enableAgents.
+	self assert: browser agentProvider isNil description: 'before the first save there must be no provider'.
+	theChar := book characters first.
+	view := browser findPresenterClass: LogosEditorView.
+	view eventChapterSelected: (LogosChapterSelected on: theChar book: book).
+	view saveFrom: 'primer texto con agentes.'.
+	self assert: browser agentProvider notNil description: 'the provider must be created on the first save'
 ]

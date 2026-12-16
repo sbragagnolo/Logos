@@ -30,12 +30,14 @@ VerneLogosTool >> actionBlock: aBlock [
 { #category : 'dispatching' }
 VerneLogosTool >> dispatchAction: anActionDictionary [
 
-	| normalizedActionDict |
+	| normalizedActionDict resultText |
 	normalizedActionDict := Dictionary new.
-	anActionDictionary keysAndValuesDo: [ :eachKey :eachValue |
-		normalizedActionDict at: (eachKey asSymbol) put: (eachValue asString) ].
-	^ actionBlock value: normalizedActionDict
-
+	anActionDictionary keysAndValuesDo: [ :eachKey :eachValue | normalizedActionDict at: eachKey asSymbol put: eachValue asString ].
+	resultText := actionBlock value: normalizedActionDict.
+	^ Dictionary new
+		  at: #summary put: resultText asString;
+		  at: #isError put: false;
+		  yourself
 ]
 
 { #category : 'accessing' }

@@ -159,9 +159,9 @@ LogosEditorView >> saveChapter [
 
 ]
 
-{ #category : 'actions' }
+{ #category : 'agent' }
 LogosEditorView >> saveFrom: aString [
-	"Update the markdown document of the loaded entity, flush it to disk, and announce the saved document to the LogosEventsHub so integrations (agents) can react."
+	"Update the markdown document of the loaded entity, flush it to disk, and announce the saved document on the presenter announcer so the browser (which owns the agent configuration) can react. The model never learns about agents."
 
 	| oldContent savedEntity |
 	model ifNil: [ ^ false ].
@@ -169,15 +169,13 @@ LogosEditorView >> saveFrom: aString [
 	model markdownContent: aString.
 	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
 	stashedTexts removeKey: model ifAbsent: [ nil ].
-	(book notNil and: [ book rootFolder notNil ]) ifTrue: [ model persistUsing: book ].
+	(book notNil and: [ book rootFolder notNil ])
+		ifTrue: [ model persistUsing: book ].
 	self refreshTitle.
 	savedEntity := model.
-	LogosEventsHub current announce: (LogosDocumentSaved
-			 on: savedEntity
-			 book: book
-			 oldContent: oldContent
-			 newContent: aString).
+	self announcer announce: (LogosDocumentSaved on: savedEntity book: book oldContent: oldContent newContent: aString).
 	^ true
+
 ]
 
 { #category : 'stashing' }

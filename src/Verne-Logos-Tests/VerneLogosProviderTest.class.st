@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'book',
 		'stubVerne',
-		'provider'
+		'provider',
+		'view'
 	],
 	#category : 'Verne-Logos-Tests-Core',
 	#package : 'Verne-Logos-Tests',
@@ -24,24 +25,34 @@ VerneLogosProviderTest >> setUp [
 	provider := VerneLogosProvider onBook: book.
 	provider verne: stubVerne.
 	provider asynchronous: false.
-	provider verne toolRegistry registerProvider: provider
+	provider verne toolRegistry registerProvider: provider.
+	view := LogosEditorView basicNew.
+	view initialize
+
 ]
 
 { #category : 'tests' }
-VerneLogosProviderTest >> testSavedAnnouncementRunsVerneLoopRoundTrip [
+VerneLogosProviderTest >> testAnnouncementThroughBrowserAppliesPlannedActionAndFlushes [
 
-	| storeRoot theAnnouncement theChar |
-	provider subscribeToLogosEvents.
-	storeRoot := (FileLocator temp / 'verne-logos-tests' / (UUID new asString)) ensureCreateDirectory.
-	theChar := book characters first.
+	| storeRoot browser theBrowserEditorView theAnnouncement theStub |
 	stubVerne plannedResponses add: (Dictionary new
-		add: 'response' -> '{"action": "add_biography_content", "target": "Li Shuwen", "value": "Se revela su linaje secreto."}';
+		add: 'response' -> '{"action": "add_biography_content", "target": "Li Shuwen", "value": "Se revela su linaje por el editor."}';
 		yourself).
-	theAnnouncement := LogosDocumentSaved on: theChar book: book oldContent: '' newContent: 'texto nuevo del capitulo.'.
-	LogosEventsHub current announce: theAnnouncement.
-	self
-		assert: (theChar biography endsWith: 'Se revela su linaje secreto.')
-		description: 'la biografia quedo: <' , (theChar biography printString) , '>'
+	storeRoot := (FileLocator temp / 'verne-logos-tests' / (UUID new asString)) ensureCreateDirectory.
+	[ book saveTo: storeRoot.
+		browser := LogosBrowser newApplication: (PulsarApplication running) model: book snapshot: PulsarNULLSnapshot new.
+		browser enableAgents.
+		browser agentProvider: provider.
+		theBrowserEditorView := browser findPresenterClass: LogosEditorView.
+		theBrowserEditorView eventChapterSelected: (LogosChapterSelected on: (book characters first) book: book).
+		theBrowserEditorView saveFrom: 'biografia editada por el editor.'.
+		self
+			assert: ((book characters first) biography endsWith: 'Se revela su linaje por el editor.')
+			description: 'la accion planificada no se aplico sobre el personaje'.
+		self
+			assert: (((storeRoot / 'characters' / '01-li-shuwen' / 'character.li-shuwen.md') readStreamDo: [ :eachStream | eachStream contents ]) endsWith: 'Se revela su linaje por el editor.')
+			description: 'la entidad modificada no se volco a su archivo markdown' ]
+		ensure: [ storeRoot ensureDeleteAll. browser withWindowDo: [ :eachWindow | eachWindow close ] ]
 
 ]
 
