@@ -16,12 +16,27 @@ Class {
 		'exportButton',
 		'exportRequest',
 		'preferredFolder',
-		'dialogWindow'
+		'dialogWindow',
+		'acceptBlock'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
 	#tag : 'View'
 }
+
+{ #category : 'actions' }
+LogosExportDialog >> accept [
+	"Build the request for the chosen folder and hand the dialog to the accept block (nothing happens without a folder)."
+	folderField text trimBoth isEmpty ifTrue: [ ^ self ].
+	exportRequest := Dictionary new
+		at: #format put: (self formatSymbol);
+		at: #directory put: (folderField text trimBoth asFileReference);
+		at: #book put: bookCheckbox state;
+		at: #characters put: charactersCheckbox state;
+		at: #episodes put: episodesCheckbox state;
+		yourself.
+	acceptBlock ifNotNil: [ :theDialog | acceptBlock value: theDialog ]
+]
 
 { #category : 'accessing' }
 LogosExportDialog >> bookCheckbox [
@@ -37,13 +52,13 @@ LogosExportDialog >> charactersCheckbox [
 
 { #category : 'actions' }
 LogosExportDialog >> chooseFolder [
-	"Open a directory chooser and put the chosen folder in the destination field."
-	| dialog |
-	dialog := StOpenDirectoryPresenter new.
-	dialog title: 'Choose the export folder'.
-	dialog openModal.
-	dialog cancelled ifTrue: [ ^ self ].
-	dialog selectedEntry ifNotNil: [ :eachEntry | folderField text: eachEntry pathString ]
+	"Open a directory chooser (in dialog context) and put the chosen folder in the destination field."
+	| chooser |
+	chooser := StOpenDirectoryPresenter newApplication: self application.
+	chooser title: 'Choose the export folder'.
+	chooser defaultFolder: (folderField text trimBoth ifEmpty: [ preferredFolder ifNil: [ FileLocator imageDirectory ] ]).
+	chooser openModal
+		ifNotNil: [ :eachEntry | folderField text: (eachEntry first pathString) ]
 ]
 
 { #category : 'accessing' }
@@ -54,16 +69,9 @@ LogosExportDialog >> chooseFolderButton [
 
 { #category : 'actions' }
 LogosExportDialog >> confirmExport [
-	"Validate and close the dialog with the export request; nothing happens without a folder."
-	folderField text trimBoth isEmpty ifTrue: [ ^ self ].
-	exportRequest := Dictionary new
-		at: #format put: (self formatSymbol);
-		at: #directory put: (folderField text trimBoth asFileReference);
-		at: #book put: bookCheckbox state;
-		at: #characters put: charactersCheckbox state;
-		at: #episodes put: episodesCheckbox state;
-		yourself.
-	self window ifNotNil: [ :w | w close ]
+	"Headless/test entry: same as pressing Export."
+
+	self accept
 ]
 
 { #category : 'accessing' }
@@ -76,12 +84,6 @@ LogosExportDialog >> defaultFolder: aFileRef [
 LogosExportDialog >> episodesCheckbox [
 
 	^ episodesCheckbox
-]
-
-{ #category : 'accessing' }
-LogosExportDialog >> exportButton [
-
-	^ exportButton
 ]
 
 { #category : 'accessing' }
@@ -111,6 +113,20 @@ LogosExportDialog >> formatSymbol [
 ]
 
 { #category : 'initialization' }
+LogosExportDialog >> initializeDialogWindow: aDialogWindowPresenter [
+	"Provide the Cancel and Export buttons of the modal window."
+	aDialogWindowPresenter
+		addButton: 'Cancel' do: [ :presenter |
+			presenter triggerCancelAction.
+			presenter close ];
+		addDefaultButton: 'Export' do: [ :presenter |
+			self accept.
+			presenter triggerOkAction.
+			presenter beOk;
+			close ]
+]
+
+{ #category : 'initialization' }
 LogosExportDialog >> initializePresenters [
 	super initializePresenters.
 	bookCheckbox := self instantiate: SpCheckBoxPresenter.
@@ -130,20 +146,16 @@ LogosExportDialog >> initializePresenters [
 	chooseFolderButton := self instantiate: SpButtonPresenter.
 	chooseFolderButton label: 'Choose folder...'.
 	chooseFolderButton action: [ self chooseFolder ].
-	exportButton := self instantiate: SpButtonPresenter.
-	exportButton label: 'Export'.
-	exportButton action: [ self confirmExport ].
 	self layout: (SpBoxLayout newTopToBottom
-		add: (self newLabelWithText: 'Export the book') ;
-		add: bookCheckbox ;
-		add: charactersCheckbox ;
-		add: episodesCheckbox ;
-		add: (self newLabelWithText: 'Format') ;
-		add: formatList ;
-		add: (self newLabelWithText: 'Destination folder') ;
-		add: folderField ;
-		add: chooseFolderButton ;
-		add: exportButton ;
+		add: (self newLabelWithText: 'Export the book');
+		add: bookCheckbox;
+		add: charactersCheckbox;
+		add: episodesCheckbox;
+		add: (self newLabelWithText: 'Format');
+		add: formatList;
+		add: (self newLabelWithText: 'Destination folder');
+		add: folderField;
+		add: chooseFolderButton;
 		yourself)
 ]
 
@@ -156,14 +168,8 @@ LogosExportDialog >> newLabelWithText: aText [
 ]
 
 { #category : 'accessing' }
-LogosExportDialog >> window [
-	"The window presenter that opened this dialog, or nil before openModal; the export button closes it."
+LogosExportDialog >> onAccept: aBlock [
+	"Store the callback evaluated when the dialog is confirmed."
 
-	^ dialogWindow
-]
-
-{ #category : 'accessing' }
-LogosExportDialog >> window: aSpWindow [
-
-	dialogWindow := aSpWindow
+acceptBlock := aBlock. ^ self
 ]

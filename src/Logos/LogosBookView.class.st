@@ -52,23 +52,25 @@ LogosBookView >> compactButtonLabeled: aText action: aBlock [
 
 { #category : 'book commands' }
 LogosBookView >> exportThroughDialog [
-	"Open the export dialog synchronously and run the export with the chosen options."
-	| theBook dialog request exported |
+	"Open the export dialog as a modal with the application context; the export runs in the accept callback."
+	| theBook dialog |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
-	dialog := LogosExportDialog new.
-	dialog defaultFolder: (theBook rootFolder ifNil: [ LogosBook defaultBooksFolder ] ifNotNil: [ :theFolder | theFolder ]).
-	dialog openModal.
-	request := dialog exportRequest.
-	request ifNil: [ ^ self ].
-	exported := LogosExporter
-		export: theBook
-		format: (request at: #format)
-		directory: (request at: #directory)
-		book: (request at: #book)
-		characters: (request at: #characters)
-		episodes: (request at: #episodes).
-	self informBookCommand: (exported size printString , ' files exported in ' , ((request at: #directory) pathString))
+	dialog := LogosExportDialog newApplication: self application model: theBook.
+	dialog onAccept: [ :theDialog |
+		| request exported |
+		request := (theDialog exportRequest).
+		exported := LogosExporter
+			export: theBook
+			format: (request at: #format)
+			directory: (request at: #directory)
+			book: (request at: #book)
+			characters: (request at: #characters)
+			episodes: (request at: #episodes).
+		self informBookCommand: (exported size printString , ' files exported in ' , ((request at: #directory) pathString)) ].
+	((dialog) asModalWindow)
+		owner: (self window);
+		open.
 ]
 
 { #category : 'book commands' }
@@ -121,14 +123,15 @@ LogosBookView >> notifyChapterSelection: aLogosChapter [
 
 { #category : 'book commands' }
 LogosBookView >> openFromDisk [
-	"Open synchronously in the UI process a directory chooser, load the book and pass it to the browser through the shared center (adopt is modal free)."
-	| dialog folder loaded |
-	dialog := StOpenDirectoryPresenter new.
-	dialog title: 'Choose the folder of the book'.
-	LogosBook defaultBooksFolder ifNotNil: [ :theDefault | dialog defaultFolder: theDefault ].
-	dialog openModal.
-	dialog cancelled ifTrue: [ ^ self ].
-	folder := dialog selectedEntry.
+	"Open synchronously in the active context the directory chooser, load the book and adopt it in every panel."
+	| chooser folder loaded |
+	chooser := StOpenDirectoryPresenter newApplication: self application.
+	chooser title: 'Choose the folder of the book'.
+	LogosBook defaultBooksFolder ifNotNil: [ :theDefault | chooser defaultFolder: theDefault ].
+	(chooser asModalWindow)
+		owner: (self window);
+		open.
+	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	((folder / 'book.ston') exists)
 		ifFalse: [ ^ self informBookCommand: 'That folder is not a book folder (no book.ston).' ].
@@ -152,11 +155,17 @@ LogosBookView >> refreshTitle [
 
 { #category : 'book commands' }
 LogosBookView >> saveInFolderOfChoice [
-	"Choose the folder and save the book there, synchronously."
-	| theBook folder |
+	"Choose the folder and save the book there."
+	| theBook chooser folder |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
-	folder := self chooseBookDirectoryOf: 'Choose the folder where the book will be kept'.
+	chooser := StOpenDirectoryPresenter newApplication: self application.
+	chooser title: 'Choose the folder where the book will be kept'.
+	theBook rootFolder ifNotNil: [ :theFolder | chooser defaultFolder: theFolder ].
+	(chooser asModalWindow)
+		owner: (self window);
+		open.
+	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	theBook saveTo: folder.
 	self informBookCommand: 'Book saved under ' , folder pathString
