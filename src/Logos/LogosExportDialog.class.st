@@ -106,8 +106,8 @@ LogosExportDialog >> formatList [
 
 { #category : 'accessing' }
 LogosExportDialog >> formatSymbol [
-	"Answer the format symbol of the selected list item."
-	^ (formatList selectedItem = 'PDF (.pdf)')
+	"Answer the format symbol of the selected format item; markdown by default."
+	^ formatList selectedItem = 'PDF (.pdf)'
 		ifTrue: [ #pdf ]
 		ifFalse: [ #md ]
 ]
@@ -138,9 +138,11 @@ LogosExportDialog >> initializePresenters [
 	episodesCheckbox := self instantiate: SpCheckBoxPresenter.
 	episodesCheckbox label: 'Episodes (newest first)'.
 	episodesCheckbox state: true.
-	formatList := self instantiate: SpDropListPresenter.
-	formatList items: #('Markdown (.md)' 'PDF (.pdf)').
-	formatList selectIndex: 1.
+	formatList := self instantiate: SpEasyTreeListViewPresenter.
+	formatList addStyle: 'stTree'.
+	formatList roots: #('Markdown (.md)' 'PDF (.pdf)').
+	formatList children: [ :each | #( ) ].
+	formatList display: [ :each | each ].
 	folderField := self instantiate: SpTextPresenter.
 	folderField text: (preferredFolder isNil ifTrue: [ '' ] ifFalse: [ preferredFolder pathString ]).
 	chooseFolderButton := self instantiate: SpButtonPresenter.
@@ -152,7 +154,7 @@ LogosExportDialog >> initializePresenters [
 		add: charactersCheckbox;
 		add: episodesCheckbox;
 		add: (self newLabelWithText: 'Format');
-		add: formatList;
+		add: formatList withConstraints: [ :eachConstraint | eachConstraint height: 70 ];
 		add: (self newLabelWithText: 'Destination folder');
 		add: folderField;
 		add: chooseFolderButton;

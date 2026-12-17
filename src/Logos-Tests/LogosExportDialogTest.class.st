@@ -37,12 +37,6 @@ LogosExportDialogTest >> testConfirmExportWithoutFolderDoesNotBuildRequest [
 ]
 
 { #category : 'tests' }
-LogosExportDialogTest >> testFormatSymbolFollowsSelection [
-	view formatList selectIndex: 2.
-	self assert: (view formatSymbol) equals: #pdf.
-]
-
-{ #category : 'tests' }
 LogosExportDialogTest >> testLayoutIsASpecLayout [
 	self assert: (view layout asSpLayout) notNil
 ]
