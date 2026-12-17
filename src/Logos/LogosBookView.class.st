@@ -59,7 +59,7 @@ LogosBookView >> exportThroughDialog [
 	dialog := LogosExportDialog newApplication: self application model: theBook.
 	dialog onAccept: [ :theDialog |
 		| request exported |
-		request := (theDialog exportRequest).
+		request := theDialog exportRequest.
 		exported := LogosExporter
 			export: theBook
 			format: (request at: #format)
@@ -67,10 +67,11 @@ LogosBookView >> exportThroughDialog [
 			book: (request at: #book)
 			characters: (request at: #characters)
 			episodes: (request at: #episodes).
-		self informBookCommand: (exported size printString , ' files exported in ' , ((request at: #directory) pathString)) ].
-	((dialog) asModalWindow)
-		owner: (self window);
-		open.
+		self application newInform
+			title: 'Export finished';
+			message: (exported size printString , ' files exported in ' , (request at: #directory) pathString);
+			openModalWithParent: self window ]
+
 ]
 
 { #category : 'book commands' }
