@@ -52,7 +52,7 @@ LogosBookView >> compactButtonLabeled: aText action: aBlock [
 
 { #category : 'book commands' }
 LogosBookView >> exportThroughDialog [
-	"Open the export dialog as a modal with the application context; the export runs in the accept callback."
+	"Open the export dialog synchronously; the export runs in the accept callback."
 	| theBook dialog |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
@@ -69,9 +69,11 @@ LogosBookView >> exportThroughDialog [
 			episodes: (request at: #episodes).
 		self application newInform
 			title: 'Export finished';
-			message: (exported size printString , ' files exported in ' , (request at: #directory) pathString);
-			openModalWithParent: self window ]
-
+			message: (exported size printString , ' files exported in ' , ((request at: #directory) pathString));
+			openModalWithParent: self window ].
+	((dialog) asModalWindow)
+		owner: (self window);
+		open.
 ]
 
 { #category : 'book commands' }

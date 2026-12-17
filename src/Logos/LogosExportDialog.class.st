@@ -26,16 +26,17 @@ Class {
 
 { #category : 'actions' }
 LogosExportDialog >> accept [
-	"Build the request for the chosen folder and hand the dialog to the accept block (nothing happens without a folder)."
+	"Build the request for the chosen folder and hand this dialog to the accept block (nothing happens without a folder)."
+
 	folderField text trimBoth isEmpty ifTrue: [ ^ self ].
 	exportRequest := Dictionary new
-		at: #format put: (self formatSymbol);
-		at: #directory put: (folderField text trimBoth asFileReference);
-		at: #book put: bookCheckbox state;
-		at: #characters put: charactersCheckbox state;
-		at: #episodes put: episodesCheckbox state;
-		yourself.
-	acceptBlock ifNotNil: [ :theDialog | acceptBlock value: theDialog ]
+		                 at: #format put: self formatSymbol;
+		                 at: #directory put: folderField text trimBoth asFileReference;
+		                 at: #book put: bookCheckbox state;
+		                 at: #characters put: charactersCheckbox state;
+		                 at: #episodes put: episodesCheckbox state;
+		                 yourself.
+	acceptBlock ifNotNil: [ :acceptCallback | acceptCallback cull: self ]
 ]
 
 { #category : 'accessing' }
