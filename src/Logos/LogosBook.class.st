@@ -11,10 +11,27 @@ Class {
 		'resources',
 		'rootFolder'
 	],
+	#classVars : [
+		'DefaultBooksFolder'
+	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
 	#tag : 'Model'
 }
+
+{ #category : 'accessing' }
+LogosBook class >> defaultBooksFolder [
+	"Answer the folder under which books without an explicit folder are kept."
+
+	^ DefaultBooksFolder ifNil: [ DefaultBooksFolder := (FileLocator imageDirectory / 'logos-books') ensureCreateDirectory ]
+]
+
+{ #category : 'accessing' }
+LogosBook class >> defaultBooksFolder: aFileReferenceOrNil [
+	"Install the default folder for unrooted books (nil restores the standard location below the image directory)."
+
+	DefaultBooksFolder := aFileReferenceOrNil
+]
 
 { #category : 'instance creation' }
 LogosBook class >> loadFrom: aRootFolder [
@@ -1145,6 +1162,16 @@ He died in Taipei on January 24, 1992 at Cathay General Hospital. His books incl
 ]
 
 { #category : 'accessing' }
+LogosBook >> ensureRootFolder [
+	"Give the book the folder it persists into: when there is none, a deterministic folder below the default books folder is created, so panel saves always reach disk."
+
+	rootFolder := rootFolder ifNil: [
+			              (LogosBook defaultBooksFolder / (LogosStore slugFor: self title))
+				              ensureCreateDirectory;
+				              yourself ]
+]
+
+{ #category : 'accessing' }
 LogosBook >> episodeTitled: aString ifAbsent: absentBlock [
 	"Answer the episode of the book titled aString, or the answer of absentBlock when no episode carries that title."
 
@@ -1196,32 +1223,26 @@ LogosBook >> rootFolder: aFileReference [
 
 { #category : 'saving' }
 LogosBook >> saveChapter: aLogosChapter [
-	"Persist one chapter (and its part tree) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+	"Persist one chapter (and its part tree); an in-memory book first takes its default folder so nothing is silently dropped."
 
-	rootFolder isNil
-		ifTrue: [ ^ self ].
+	self ensureRootFolder.
 	(LogosStore on: self) saveChapter: aLogosChapter
-
 ]
 
 { #category : 'saving' }
 LogosBook >> saveCharacter: aLogosCharacter [
-	"Persist one character (and update its folder) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+	"Persist one character (and update its folder); an in-memory book first takes its default folder so nothing is silently dropped."
 
-	rootFolder isNil
-		ifTrue: [ ^ self ].
+	self ensureRootFolder.
 	(LogosStore on: self) saveCharacter: aLogosCharacter
-
 ]
 
 { #category : 'saving' }
 LogosBook >> saveEpisode: aLogosEpisode [
-	"Persist one episode (and update its folder) when the book has a root folder; do nothing otherwise so in-memory books stay usable."
+	"Persist one episode (and update its folder); an in-memory book first takes its default folder so nothing is silently dropped."
 
-	rootFolder isNil
-		ifTrue: [ ^ self ].
+	self ensureRootFolder.
 	(LogosStore on: self) saveEpisode: aLogosEpisode
-
 ]
 
 { #category : 'saving' }

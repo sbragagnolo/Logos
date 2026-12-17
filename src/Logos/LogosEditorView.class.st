@@ -51,6 +51,15 @@ LogosEditorView >> connectPresenters [
 
 ]
 
+{ #category : 'saving' }
+LogosEditorView >> detachFromDocument [
+	"Unload the current entity, clear the editor and forget the stashes (used when the browser adopts another book)."
+	model := nil.
+	stashedTexts := IdentityDictionary new.
+	editorPresenter text: ''. 
+	self refreshTitle
+]
+
 { #category : 'accessing' }
 LogosEditorView >> editorPresenter [
 
@@ -159,9 +168,9 @@ LogosEditorView >> saveChapter [
 
 ]
 
-{ #category : 'agent' }
+{ #category : 'saving' }
 LogosEditorView >> saveFrom: aString [
-	"Update the markdown document of the loaded entity, flush it to disk, and announce the saved document on the presenter announcer so the browser (which owns the agent configuration) can react. The model never learns about agents."
+	"Update the markdown document of the loaded entity, flush it to disk (an in-memory book first takes its default folder), and announce the saved document so the browser can react. The model never learns about agents."
 
 	| oldContent savedEntity |
 	model ifNil: [ ^ false ].
@@ -169,13 +178,15 @@ LogosEditorView >> saveFrom: aString [
 	model markdownContent: aString.
 	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
 	stashedTexts removeKey: model ifAbsent: [ nil ].
-	(book notNil and: [ book rootFolder notNil ])
-		ifTrue: [ model persistUsing: book ].
+	book notNil
+		ifTrue: [
+			book ensureRootFolder.
+			model persistUsing: book.
+			self notificationCenter ifNotNil: [ :eachCenter | [ eachCenter inform: 'Saved under ' , book rootFolder pathString ] on: Deprecation do: [ nil ] ] ].
 	self refreshTitle.
 	savedEntity := model.
 	self announcer announce: (LogosDocumentSaved on: savedEntity book: book oldContent: oldContent newContent: aString).
 	^ true
-
 ]
 
 { #category : 'stashing' }

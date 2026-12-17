@@ -24,6 +24,12 @@ LogosBrowserTest >> setUp [
 ]
 
 { #category : 'tests' }
+LogosBrowserTest >> testAgentsAreDisabledByDefault [
+
+	self deny: browser agentsEnabled
+]
+
+{ #category : 'tests' }
 LogosBrowserTest >> testAgentsDisabledByDefaultDoesNotCreateProvider [
 
 	| theChar theEditor |
@@ -40,9 +46,10 @@ LogosBrowserTest >> testAgentsDisabledByDefaultDoesNotCreateProvider [
 ]
 
 { #category : 'tests' }
-LogosBrowserTest >> testAgentsEnabledByDefault [
-
-	self assert: browser agentsEnabled
+LogosBrowserTest >> testBookCommandSaveReachesDisk [
+	browser saveBook: book.
+	self assert: (book rootFolder notNil and: [ ((book rootFolder / 'characters' / '01-li-shuwen') exists) ])
+		description: 'save command did not reach disk'
 ]
 
 { #category : 'tests' }
@@ -137,4 +144,18 @@ LogosBrowserTest >> testEnablingAgentsLazilyCreatesProviderOnFirstSave [
 	view eventChapterSelected: (LogosChapterSelected on: theChar book: book).
 	view saveFrom: 'primer texto con agentes.'.
 	self assert: browser agentProvider notNil description: 'the provider must be created on the first save'
+]
+
+{ #category : 'tests' }
+LogosBrowserTest >> testOpenBookFolderLoadsAndAdoptsBook [
+	| saveDir loaded freshBook |
+	saveDir := ((FileLocator temp / 'logos-browser-open-tests') / (UUID new asString)) ensureCreateDirectory.
+	[ LogosBook defaultBooksFolder: saveDir.
+		freshBook := LogosBook newWutan.
+		freshBook saveTo: saveDir.
+		loaded := browser openBookFolder: saveDir.
+		self assert: loaded notNil.
+		self assert: ((browser findPresenterClass: LogosBookView) model) == loaded.
+		self assert: ((browser findPresenterClass: LogosCastView) model) == loaded ]
+		ensure: [ saveDir ensureDeleteAll. LogosBook defaultBooksFolder: nil ]
 ]

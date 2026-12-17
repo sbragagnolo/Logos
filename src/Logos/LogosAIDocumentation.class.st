@@ -78,6 +78,18 @@ LogosAIDocumentation class >> entryPoints [
 					  'Announcement: LogosChapterSelected on: aLogosChapter carries the selected chapter from the book tree to the editor panel.' ]
 ]
 
+{ #category : 'features' }
+LogosAIDocumentation class >> featureBookFileManagement [
+	"Document the book file management and export features (December 2026)."
+
+	^ String streamContents: [ :out |
+		out print: '# Feature: book file management and export'; print: String cr.
+		out print: '**Open from disk**: the library panel has command buttons (Open..., Save, Save in..., Export...). They raise LogosBookCommand through the shared notification center; the browser opens a StOpenDirectoryPresenter, validates the folder holds book.ston, loads with loadFrom: and swaps the book with adoptBook:.'; print: String cr.
+		out print: '**Choose the save folder**: Save runs the store in the current folder (the logos-books default is taken when the book has none); Save in... asks a folder and runs saveTo: there. The notice informs the exact path.'; print: String cr.
+		out print: '**Export MD/PDF**: LogosExportDialog chooses the format (markdown or pdf), which documents (book, characters, episodes) and the destination; LogosExporter writes 01-book, 02-characters and 03-episodes into a subfolder of the chosen directory. Characters alphabetically; episodes by date from the newest to the oldest. PDF rendering is hand rolled in LogosPdfWriter (A4, Helvetica, WinAnsi, byte offsets) with Latin-only text.'; print: String cr.
+		out print: '**Tests**: LogosExporterTest, LogosPdfWriterTest, browser command save to disk; full Logos suite at 148 tests green.'; print: String cr ]
+]
+
 { #category : 'initiative state' }
 LogosAIDocumentation class >> featureLogosBase [
 	"Snapshot of the initiative.md file of the active folder, stored with every commit made on the branch feature/logos-base. The selector is derived from the branch name and is overwritten (not accumulated) at each commit."

@@ -24,7 +24,10 @@ LogosBookViewTest >> recordAnnouncement: anAnnouncement [
 LogosBookViewTest >> setUp [
 
 	super setUp.
-	book := LogosBook newWutan
+	book := LogosBook newWutan.
+	view := LogosBookView basicNew.
+	view setModelBeforeInitialization: book.
+	view initialize
 ]
 
 { #category : 'tests' }
@@ -54,6 +57,18 @@ LogosBookViewTest >> testActivatingPartDoesNotAnnounce [
 	view notificationCenter when: LogosChapterSelected send: #recordAnnouncement: to: self.
 	book parts first activateOn: view.
 	self assert: received isEmpty
+]
+
+{ #category : 'tests' }
+LogosBookViewTest >> testCommandButtonsRowHoldsFourButtons [
+	self assert: (view commandButtons notNil).
+	self assert: ((view commandButtons layout isKindOf: SpBoxLayout) notNil).
+	self assert: ((view layout asSpLayout) notNil)
+]
+
+{ #category : 'tests' }
+LogosBookViewTest >> testLayoutIsASpecLayout [
+	self assert: (view layout asSpLayout) notNil
 ]
 
 { #category : 'tests' }

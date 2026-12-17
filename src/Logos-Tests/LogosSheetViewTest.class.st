@@ -20,8 +20,17 @@ LogosSheetViewTest >> setUp [
 	super setUp.
 	book := LogosBook newWutan.
 	view := LogosSheetView basicNew.
-	view initialize
+	view initialize.
+	temporaryDirectory := (FileLocator temp / 'logos-sheet-defaults' / UUID new asString) ensureCreateDirectory.
+	LogosBook defaultBooksFolder: temporaryDirectory
+]
 
+{ #category : 'running' }
+LogosSheetViewTest >> tearDown [
+	"Clean the fixture and restore the standard default books folder."
+
+	LogosBook defaultBooksFolder: nil.
+	temporaryDirectory ifNotNil: [ temporaryDirectory ensureDeleteAll ]
 ]
 
 { #category : 'tests' }
@@ -130,6 +139,24 @@ LogosSheetViewTest >> testRemoveEpisodeParticipantRemovesIt [
 	view removeEpisodeParticipant: (book characters second).
 	self assert: (book episodes first participants) isEmpty
 
+]
+
+{ #category : 'tests' }
+LogosSheetViewTest >> testSaveSheetReachesDiskForInMemoryBook [
+
+	| characterSlug |
+	view eventCharacterSelected: (LogosCharacterSelected on: book characters first book: book).
+	view characterNameField text: 'Li Shuwen saved from the panel'.
+	self assert: view saveSheet.
+	book ensureRootFolder.
+	characterSlug := LogosStore slugFor: book characters first name.
+	self assert: book rootFolder notNil description: 'rootFolder is nil'.
+	self
+		assert: (book rootFolder pathString beginsWith: temporaryDirectory pathString)
+		description: 'root: ' , book rootFolder pathString.
+	self
+		assert: (book rootFolder / 'characters' / ('01-' , characterSlug) / ('character.' , characterSlug , '.ston')) exists
+		description: 'missing characters/' , ('01-' , characterSlug)
 ]
 
 { #category : 'tests' }

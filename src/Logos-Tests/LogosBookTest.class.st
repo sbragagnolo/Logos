@@ -74,6 +74,22 @@ LogosBookTest >> testDefaultTitle [
 ]
 
 { #category : 'tests' }
+LogosBookTest >> testInMemoryBookSavesToDiskWithDefaultFolder [
+
+	| tempFolder inMemoryBook |
+	tempFolder := (FileLocator temp / 'logos-book-default-tests' / UUID new asString) ensureCreateDirectory.
+	[
+		LogosBook defaultBooksFolder: tempFolder.
+		inMemoryBook := LogosBook newWutan.
+		inMemoryBook saveCharacter: inMemoryBook characters first.
+		self assert: inMemoryBook rootFolder notNil.
+		self assert: (inMemoryBook rootFolder / 'characters' / '01-li-shuwen') exists.
+		self assert: (inMemoryBook rootFolder pathString beginsWith: tempFolder pathString) ] ensure: [
+			inMemoryBook rootFolder ifNotNil: [ :rootFolder | rootFolder ensureDeleteAll ].
+			LogosBook defaultBooksFolder: nil ]
+]
+
+{ #category : 'tests' }
 LogosBookTest >> testPartTreeChildrenAnswersChapters [
 
 	| chapter part |

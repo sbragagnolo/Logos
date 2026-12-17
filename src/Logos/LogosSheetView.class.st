@@ -257,6 +257,32 @@ LogosSheetView >> characterStylesList [
 
 ]
 
+{ #category : 'private' }
+LogosSheetView >> detachFromDocument [
+	"Unload the current character/episode and clear the sheet fields (used when the browser adopts another book)."
+	character := nil.
+	episode := nil.
+	book := nil.
+	characterNameField text: ''.
+	characterBirthDateField text: ''.
+	characterBirthPlaceField text: ''.
+	characterDeathDateField text: ''.
+	characterDeathPlaceField text: ''.
+	characterPortraitField text: ''.
+	episodeTitleField text: ''.
+	episodeDateField text: ''.
+	episodePlaceField text: ''.
+	episodeLatitudeField text: ''.
+	episodeLongitudeField text: ''.
+	episodeContextField text: ''.
+	episodeImpactField text: ''.
+	self refreshCharacterPortrait.
+	self refreshCharacterStyles.
+	self refreshCharacterMasters.
+	self refreshEpisodeParticipants.
+	self refreshParticipantPicker
+]
+
 { #category : 'accessing' }
 LogosSheetView >> episode [
 
@@ -410,6 +436,16 @@ LogosSheetView >> eventEpisodeSelected: anAnnouncement [
 	notebookPresenter selectPageIndex: 2
 ]
 
+{ #category : 'private - notifications' }
+LogosSheetView >> informSafely: aMessage [
+	"Send aString to the notification center when one is present; deprecated Object level implementation is ignored so tests and bare views stay quiet."
+
+	self notificationCenter ifNotNil: [ :eachCenter |
+			[ eachCenter inform: aMessage ]
+				on: Deprecation
+				do: [ nil ] ]
+]
+
 { #category : 'initialization' }
 LogosSheetView >> initializePanelWidget: aPanelWidgetPresenter [
 
@@ -551,14 +587,21 @@ LogosSheetView >> notebookPresenter [
 LogosSheetView >> notifyEpisodeNeedsDate [
 	"Warn the user that an episode was saved with no date."
 
-	self inform: 'An episode needs a date, at least approximate (Gregorian year).'
+	self informSafely: 'An episode needs a date, at least approximate (Gregorian year).'
 ]
 
 { #category : 'private - notifications' }
 LogosSheetView >> notifyEpisodeNeedsPlace [
 	"Warn the user that an episode was saved with no place."
 
-	self inform: 'An episode needs a place (with coordinates if possible).'
+	self informSafely: 'An episode needs a place (with coordinates if possible).'
+]
+
+{ #category : 'private - notifications' }
+LogosSheetView >> notifySavedUnderFolder [
+	"Tell the user where the book is kept on disk; contexts without a real notification center silently skip the notice."
+
+	self informSafely: 'Saved under ' , book rootFolder pathString
 ]
 
 { #category : 'private' }
@@ -755,7 +798,10 @@ LogosSheetView >> saveSheet [
 
 	character ifNotNil: [
 			self applyCharacterFields.
-			(book notNil and: [ book rootFolder notNil ]) ifTrue: [ character saveOn: book ].
+			book notNil ifTrue: [
+					book ensureRootFolder.
+					character saveOn: book.
+					self notifySavedUnderFolder ].
 			self refreshCharacterPortrait.
 			^ true ].
 	episode ifNotNil: [
@@ -766,7 +812,10 @@ LogosSheetView >> saveSheet [
 					self notifyEpisodeNeedsPlace.
 					^ false ].
 			self applyEpisodeFields.
-			(book notNil and: [ book rootFolder notNil ]) ifTrue: [ episode saveOn: book ].
+			book notNil ifTrue: [
+					book ensureRootFolder.
+					episode saveOn: book.
+					self notifySavedUnderFolder ].
 			self refreshEpisodeMapLink.
 			^ true ].
 	^ false

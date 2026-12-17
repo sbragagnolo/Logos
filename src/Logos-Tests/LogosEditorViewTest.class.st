@@ -19,7 +19,17 @@ Class {
 LogosEditorViewTest >> setUp [
 
 	super setUp.
-	chapter := LogosChapter new title: 'La fundación de Wutan'
+	temporaryDirectory := (FileLocator temp / 'logos-editor-defaults' / UUID new asString) ensureCreateDirectory.
+	LogosBook defaultBooksFolder: temporaryDirectory.
+	chapter := LogosChapter new title: 'La fundacion de Wutan'
+]
+
+{ #category : 'running' }
+LogosEditorViewTest >> tearDown [
+	"Clean the fixture and restore the standard default books folder."
+
+	LogosBook defaultBooksFolder: nil.
+	temporaryDirectory ifNotNil: [ temporaryDirectory ensureDeleteAll ]
 ]
 
 { #category : 'tests' }
@@ -144,6 +154,20 @@ LogosEditorViewTest >> testSaveFromPersistsChapterInFolder [
 			assert: (chapterFolder / 'chapter.the-founding-of-wutan.md' readStreamDo: [ :eachStream | eachStream contents ])
 			equals: 'content from the editor' ] ensure: [ root ensureDeleteAll ].
 	root := nil
+]
+
+{ #category : 'tests' }
+LogosEditorViewTest >> testSaveFromReachesDiskForInMemoryBook [
+
+	| localView localBook |
+	localView := LogosEditorView basicNew.
+	localView initialize.
+	localBook := LogosBook newWutan.
+	localView eventCharacterSelected: (LogosCharacterSelected on: localBook characters first book: localBook).
+	localView editorPresenter text: 'biografia que se guardara en disco'.
+	self assert: (localView saveFrom: 'biografia que se guardara en disco').
+	self assert: localBook rootFolder notNil.
+	self assert: (localBook rootFolder pathString beginsWith: temporaryDirectory pathString)
 ]
 
 { #category : 'tests' }
