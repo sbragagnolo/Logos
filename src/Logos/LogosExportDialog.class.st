@@ -11,13 +11,13 @@ Class {
 		'charactersCheckbox',
 		'episodesCheckbox',
 		'formatList',
-		'folderField',
-		'chooseFolderButton',
 		'exportButton',
 		'exportRequest',
 		'preferredFolder',
 		'dialogWindow',
-		'acceptBlock'
+		'acceptBlock',
+		'destinationLabel',
+		'destinationFolder'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -26,16 +26,15 @@ Class {
 
 { #category : 'actions' }
 LogosExportDialog >> accept [
-	"Build the request for the chosen folder and hand this dialog to the accept block (nothing happens without a folder)."
-
-	folderField text trimBoth isEmpty ifTrue: [ ^ self ].
+	"Build the request with options and the destination folder; hand this dialog to the accept callback."
+	destinationFolder ifNil: [ ^ self ].
 	exportRequest := Dictionary new
-		                 at: #format put: self formatSymbol;
-		                 at: #directory put: folderField text trimBoth asFileReference;
-		                 at: #book put: bookCheckbox state;
-		                 at: #characters put: charactersCheckbox state;
-		                 at: #episodes put: episodesCheckbox state;
-		                 yourself.
+		at: #format put: (self formatSymbol);
+		at: #directory put: destinationFolder;
+		at: #book put: bookCheckbox state;
+		at: #characters put: charactersCheckbox state;
+		at: #episodes put: episodesCheckbox state;
+		yourself.
 	acceptBlock ifNotNil: [ :acceptCallback | acceptCallback cull: self ]
 ]
 
@@ -52,23 +51,6 @@ LogosExportDialog >> charactersCheckbox [
 ]
 
 { #category : 'actions' }
-LogosExportDialog >> chooseFolder [
-	"Open a directory chooser (in dialog context) and put the chosen folder in the destination field."
-	| chooser |
-	chooser := StOpenDirectoryPresenter newApplication: self application.
-	chooser title: 'Choose the export folder'.
-	chooser defaultFolder: (folderField text trimBoth ifEmpty: [ preferredFolder ifNil: [ FileLocator imageDirectory ] ]).
-	chooser openModal
-		ifNotNil: [ :eachEntry | folderField text: (eachEntry first pathString) ]
-]
-
-{ #category : 'accessing' }
-LogosExportDialog >> chooseFolderButton [
-
-	^ chooseFolderButton
-]
-
-{ #category : 'actions' }
 LogosExportDialog >> confirmExport [
 	"Headless/test entry: same as pressing Export."
 
@@ -82,6 +64,25 @@ LogosExportDialog >> defaultFolder: aFileRef [
 ]
 
 { #category : 'accessing' }
+LogosExportDialog >> destinationFolder [
+
+	^ destinationFolder
+]
+
+{ #category : 'accessing' }
+LogosExportDialog >> destinationFolder: aFileReference [
+	"Remember the destination folder chosen by the user before the dialog opens and show it."
+	destinationFolder := aFileReference.
+	destinationLabel label: aFileReference pathString
+]
+
+{ #category : 'accessing' }
+LogosExportDialog >> destinationLabel [
+
+	^ destinationLabel
+]
+
+{ #category : 'accessing' }
 LogosExportDialog >> episodesCheckbox [
 
 	^ episodesCheckbox
@@ -91,12 +92,6 @@ LogosExportDialog >> episodesCheckbox [
 LogosExportDialog >> exportRequest [
 	"Answer the export request dictionary, or nil when the dialog was cancelled."
 	^ exportRequest
-]
-
-{ #category : 'accessing' }
-LogosExportDialog >> folderField [
-
-	^ folderField
 ]
 
 { #category : 'accessing' }
@@ -144,21 +139,17 @@ LogosExportDialog >> initializePresenters [
 	formatList roots: #('Markdown (.md)' 'PDF (.pdf)').
 	formatList children: [ :each | #( ) ].
 	formatList display: [ :each | each ].
-	folderField := self instantiate: SpTextPresenter.
-	folderField text: (preferredFolder isNil ifTrue: [ '' ] ifFalse: [ preferredFolder pathString ]).
-	chooseFolderButton := self instantiate: SpButtonPresenter.
-	chooseFolderButton label: 'Choose folder...'.
-	chooseFolderButton action: [ self chooseFolder ].
+	destinationLabel := self instantiate: SpLabelPresenter.
+	destinationLabel label: ''.
 	self layout: (SpBoxLayout newTopToBottom
-		add: (self newLabelWithText: 'Export the book');
+		add: (self newLabelWithText: 'Export into:');
+		add: destinationLabel;
+		add: (self newLabelWithText: 'Format');
+		add: formatList withConstraints: [ :eachConstraint | eachConstraint height: 70 ];
+		add: (self newLabelWithText: 'Include');
 		add: bookCheckbox;
 		add: charactersCheckbox;
 		add: episodesCheckbox;
-		add: (self newLabelWithText: 'Format');
-		add: formatList withConstraints: [ :eachConstraint | eachConstraint height: 70 ];
-		add: (self newLabelWithText: 'Destination folder');
-		add: folderField;
-		add: chooseFolderButton;
 		yourself)
 ]
 

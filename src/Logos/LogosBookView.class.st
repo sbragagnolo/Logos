@@ -52,11 +52,20 @@ LogosBookView >> compactButtonLabeled: aText action: aBlock [
 
 { #category : 'book commands' }
 LogosBookView >> exportThroughDialog [
-	"Open the export dialog synchronously; the export runs in the accept callback."
-	| theBook dialog |
+	"Choose the export directory first (a single modal), then the dialog with format and documents. Errors surface as an application notice."
+	[ | theBook chooser folder dialog |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
+	chooser := StOpenDirectoryPresenter newApplication: self application.
+	chooser title: 'Choose the export folder'.
+	theBook rootFolder ifNotNil: [ :theFolder | chooser defaultFolder: theFolder ].
+	LogosBook defaultBooksFolder ifNotNil: [ :theDefault | chooser defaultFolder: theDefault ].
+	chooser openModal.
+	chooser cancelled ifTrue: [ ^ self ].
+	folder := chooser selectedEntry.
+	folder ifNil: [ ^ self ].
 	dialog := LogosExportDialog newApplication: self application model: theBook.
+	dialog destinationFolder: folder.
 	dialog onAccept: [ :theDialog |
 		| request exported |
 		request := theDialog exportRequest.
@@ -73,7 +82,12 @@ LogosBookView >> exportThroughDialog [
 			openModalWithParent: self window ].
 	((dialog) asModalWindow)
 		owner: (self window);
-		open.
+		open ]
+		on: Error, Deprecation
+		do: [ :eachError | self application newInform
+				title: 'Export failed';
+				message: eachError description;
+				openModalWithParent: (self window ifNil: [ nil ]) ]
 ]
 
 { #category : 'book commands' }
@@ -126,21 +140,25 @@ LogosBookView >> notifyChapterSelection: aLogosChapter [
 
 { #category : 'book commands' }
 LogosBookView >> openFromDisk [
-	"Open synchronously in the active context the directory chooser, load the book and adopt it in every panel."
-	| chooser folder loaded |
+	"Open the directory chooser (single modal, application context) and load the chosen book. Errors are surfaced as an application notice instead of silence."
+	[ | chooser folder loaded |
 	chooser := StOpenDirectoryPresenter newApplication: self application.
 	chooser title: 'Choose the folder of the book'.
 	LogosBook defaultBooksFolder ifNotNil: [ :theDefault | chooser defaultFolder: theDefault ].
-	(chooser asModalWindow)
-		owner: (self window);
-		open.
+	chooser openModal.
+	chooser cancelled ifTrue: [ ^ self ].
 	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	((folder / 'book.ston') exists)
 		ifFalse: [ ^ self informBookCommand: 'That folder is not a book folder (no book.ston).' ].
 	loaded := LogosBook loadFrom: folder.
 	self notificationCenter announce: (LogosBookCommand on: #adopt book: loaded).
-	self informBookCommand: 'Book loaded from ' , folder pathString
+	self informBookCommand: 'Book loaded from ' , folder pathString ]
+		on: Error, Deprecation
+		do: [ :eachError | self application newInform
+				title: 'Open book failed';
+				message: eachError description;
+				openModalWithParent: (self window ifNil: [ nil ]) ]
 ]
 
 { #category : 'private' }
@@ -158,20 +176,24 @@ LogosBookView >> refreshTitle [
 
 { #category : 'book commands' }
 LogosBookView >> saveInFolderOfChoice [
-	"Choose the folder and save the book there."
-	| theBook chooser folder |
+	"Choose the folder and save the book there. Errors surface as an application notice."
+	[ | theBook chooser folder |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
 	chooser := StOpenDirectoryPresenter newApplication: self application.
 	chooser title: 'Choose the folder where the book will be kept'.
 	theBook rootFolder ifNotNil: [ :theFolder | chooser defaultFolder: theFolder ].
-	(chooser asModalWindow)
-		owner: (self window);
-		open.
+	chooser openModal.
+	chooser cancelled ifTrue: [ ^ self ].
 	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	theBook saveTo: folder.
-	self informBookCommand: 'Book saved under ' , folder pathString
+	self informBookCommand: 'Book saved under ' , folder pathString ]
+		on: Error, Deprecation
+		do: [ :eachError | self application newInform
+				title: 'Save failed';
+				message: eachError description;
+				openModalWithParent: (self window ifNil: [ nil ]) ]
 ]
 
 { #category : 'book commands' }
