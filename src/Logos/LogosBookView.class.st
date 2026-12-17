@@ -52,7 +52,7 @@ LogosBookView >> compactButtonLabeled: aText action: aBlock [
 
 { #category : 'book commands' }
 LogosBookView >> exportThroughDialog [
-	"Choose the export directory first (a single modal), then the dialog with format and documents. Errors surface as an application notice."
+	"Choose the export directory first (a single modal), then the dialog with format and documents. Feedback goes to the status bar, never as a nested modal."
 	[ | theBook chooser folder dialog |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
@@ -76,18 +76,15 @@ LogosBookView >> exportThroughDialog [
 			book: (request at: #book)
 			characters: (request at: #characters)
 			episodes: (request at: #episodes).
-		self application newInform
-			title: 'Export finished';
-			message: (exported size printString , ' files exported in ' , ((request at: #directory) pathString));
-			openModalWithParent: self window ].
+		self scheduleJob: [ :statusbar |
+			statusbar pushMessage: ((exported size printString) , ' files exported in ' , ((request at: #directory) pathString)) ] ].
 	((dialog) asModalWindow)
 		owner: (self window);
 		open ]
 		on: Error, Deprecation
-		do: [ :eachError | self application newInform
-				title: 'Export failed';
-				message: eachError description;
-				openModalWithParent: (self window ifNil: [ nil ]) ]
+		do: [ :eachError |
+			self scheduleJob: [ :statusbar |
+				statusbar pushMessage: 'Export failed: ' , eachError description ] ]
 ]
 
 { #category : 'book commands' }
@@ -140,7 +137,7 @@ LogosBookView >> notifyChapterSelection: aLogosChapter [
 
 { #category : 'book commands' }
 LogosBookView >> openFromDisk [
-	"Open the directory chooser (single modal, application context) and load the chosen book. Errors are surfaced as an application notice instead of silence."
+	"Open the directory chooser (single modal, application context) and load the chosen book. Feedback in the status bar."
 	[ | chooser folder loaded |
 	chooser := StOpenDirectoryPresenter newApplication: self application.
 	chooser title: 'Choose the folder of the book'.
@@ -150,15 +147,16 @@ LogosBookView >> openFromDisk [
 	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	((folder / 'book.ston') exists)
-		ifFalse: [ ^ self informBookCommand: 'That folder is not a book folder (no book.ston).' ].
+		ifFalse: [ (self scheduleJob: [ :statusbar |
+				statusbar pushMessage: 'That folder is not a book folder (no book.ston).' ]) value. ^ self ].
 	loaded := LogosBook loadFrom: folder.
 	self notificationCenter announce: (LogosBookCommand on: #adopt book: loaded).
-	self informBookCommand: 'Book loaded from ' , folder pathString ]
+	self scheduleJob: [ :statusbar |
+		statusbar pushMessage: 'Book loaded from ' , folder pathString ] ]
 		on: Error, Deprecation
-		do: [ :eachError | self application newInform
-				title: 'Open book failed';
-				message: eachError description;
-				openModalWithParent: (self window ifNil: [ nil ]) ]
+		do: [ :eachError |
+			(self scheduleJob: [ :statusbar |
+				statusbar pushMessage: 'Open book failed: ' , eachError description ]) value ]
 ]
 
 { #category : 'private' }
@@ -176,7 +174,7 @@ LogosBookView >> refreshTitle [
 
 { #category : 'book commands' }
 LogosBookView >> saveInFolderOfChoice [
-	"Choose the folder and save the book there. Errors surface as an application notice."
+	"Choose the folder and save the book there. Feedback in the status bar."
 	[ | theBook chooser folder |
 	theBook := self model.
 	theBook ifNil: [ ^ self ].
@@ -188,12 +186,12 @@ LogosBookView >> saveInFolderOfChoice [
 	folder := chooser selectedEntry.
 	folder ifNil: [ ^ self ].
 	theBook saveTo: folder.
-	self informBookCommand: 'Book saved under ' , folder pathString ]
+	self scheduleJob: [ :statusbar |
+		statusbar pushMessage: 'Book saved under ' , folder pathString ] ]
 		on: Error, Deprecation
-		do: [ :eachError | self application newInform
-				title: 'Save failed';
-				message: eachError description;
-				openModalWithParent: (self window ifNil: [ nil ]) ]
+		do: [ :eachError |
+			(self scheduleJob: [ :statusbar |
+				statusbar pushMessage: 'Save failed: ' , eachError description ]) value ]
 ]
 
 { #category : 'book commands' }
