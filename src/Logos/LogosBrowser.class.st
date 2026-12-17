@@ -58,10 +58,8 @@ LogosBrowser >> agentsEnabled [
 { #category : 'book commands' }
 LogosBrowser >> bookCommandRequested: aLogosBookCommand [
 	"React to a book level command raised by the library panel."
-	aLogosBookCommand command = #open ifTrue: [ ^ self openBookFromDisk ].
-	aLogosBookCommand command = #save ifTrue: [ ^ self saveBook: aLogosBookCommand book ].
-	aLogosBookCommand command = #saveIn ifTrue: [ ^ self saveBookInNewFolder: aLogosBookCommand book ].
-	aLogosBookCommand command = #export ifTrue: [ ^ self exportBook: aLogosBookCommand book ]
+	aLogosBookCommand command = #adopt ifTrue: [ ^ self adoptBook: aLogosBookCommand book ].
+	aLogosBookCommand command = #save ifTrue: [ ^ self saveBook: aLogosBookCommand book ]
 ]
 
 { #category : 'book commands' }

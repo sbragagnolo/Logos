@@ -61,9 +61,12 @@ LogosBookViewTest >> testActivatingPartDoesNotAnnounce [
 
 { #category : 'tests' }
 LogosBookViewTest >> testCommandButtonsRowHoldsFourButtons [
-	self assert: (view commandButtons notNil).
-	self assert: ((view commandButtons layout isKindOf: SpBoxLayout) notNil).
-	self assert: ((view layout asSpLayout) notNil)
+	| group |
+	group := view panelWidgetActions.
+	self assert: (group entries size) equals: 4.
+	#('Open' 'Save' 'Save in' 'Export') do: [ :eachName |
+		self assert: ((((group entries collect: [ :each | each printString ]) joinUsing: '|') findString: eachName startingAt: 1) > 0)
+			description: 'missing name in panel actions' ]
 ]
 
 { #category : 'tests' }
