@@ -9,18 +9,49 @@ Class {
 }
 
 { #category : 'tests' }
+LogosWutanFactoryTest >> testAdamHsuEpisodesLinkHim [
+
+	| book |
+	book := LogosBook newWutanFull.
+	self assert:
+		(((book episodeTitled: 'Visits to the American and Japanese branches' ifAbsent: [ nil ]) participants collect: [ :each |
+			  each name ]) includes: 'Liu Yunqiao').
+	self assert:
+		(((book episodeTitled: 'The Wutan presidencies after Liu Yunqiao' ifAbsent: [ nil ]) participants collect: [ :each | each name ])
+			 includes: 'Adam Hsu')
+]
+
+{ #category : 'tests' }
 LogosWutanFactoryTest >> testChinaEpisodesLinkParticipants [
 
-	| book participantNames entrenamiento otros |
+	| book participantNames training |
 	book := LogosBook newWutanFull.
-	entrenamiento := book episodeTitled: 'El entrenamiento en la hacienda Liu' ifAbsent: [ nil ].
-	participantNames := entrenamiento participants collect: [ :each | each name ].
+	training := book episodeTitled: 'The training at the Liu estate' ifAbsent: [ nil ].
+	participantNames := training participants collect: [ :each | each name ].
 	self assert: (participantNames includes: 'Li Shuwen').
 	self assert: (participantNames includes: 'Liu Yunqiao').
-	otros := book episodeTitled: 'Los otros estudiantes de Li Shuwen' ifAbsent: [ nil ].
-	participantNames := otros participants collect: [ :each | each name ].
+	participantNames := (book episodeTitled: 'Death of Li Shuwen' ifAbsent: [ nil ]) participants collect: [ :each | each name ].
 	self assert: (participantNames includes: 'Li Shuwen').
 	self assert: (participantNames includes: 'Huo Diange')
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testDeadCharactersCarryTheDagger [
+
+	| book |
+	book := LogosBook newWutanFull.
+	self assert: (book characterNamed: 'Li Shuwen' ifAbsent: [ nil ]) displayName equals: 'Li Shuwen †'.
+	self assert: (book characterNamed: 'Liu Yunqiao' ifAbsent: [ nil ]) displayName equals: 'Liu Yunqiao †'.
+	self assert: (book characterNamed: 'Su Yuchang' ifAbsent: [ nil ]) displayName equals: 'Su Yuchang †'.
+	self assert: (book characterNamed: 'Adam Hsu' ifAbsent: [ nil ]) displayName equals: 'Adam Hsu'
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testDeathOfLiuYunqiaoEpisode [
+
+	| book |
+	book := LogosBook newWutanFull.
+	self assert: (book episodeTitled: 'Death of Liu Yunqiao' ifAbsent: [ nil ]) date equals: '1992-01-24'
 ]
 
 { #category : 'tests' }
@@ -41,6 +72,37 @@ LogosWutanFactoryTest >> testEpisodeContextAndImpactSetters [
 ]
 
 { #category : 'tests' }
+LogosWutanFactoryTest >> testEveryCharacterHasABiographyCitingSources [
+
+	| book |
+	book := LogosBook newWutanFull.
+	book characters do: [ :each |
+			self assert: each biography notEmpty description: 'missing biography for ' , each name.
+			self assert: (each biography includesSubstring: 'Source') description: 'missing source citation for ' , each name ]
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testEveryEpisodeHasAMapUrl [
+
+	| book |
+	book := LogosBook newWutanFull.
+	book episodes do: [ :each |
+		self assert: (each mapUrl includesSubstring: 'google.com/maps') description: 'missing map in ' , each title ]
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testEveryEpisodeHasDateYearPlaceAndCoordinates [
+
+	| book |
+	book := LogosBook newWutanFull.
+	book episodes do: [ :each |
+			self assert: each date notEmpty description: 'missing date in ' , each title.
+			self assert: each dateYear notNil description: 'missing Gregorian year in ' , each title.
+			self assert: each place notEmpty description: 'missing place in ' , each title.
+			self assert: each hasCoordinates description: 'missing coordinates in ' , each title ]
+]
+
+{ #category : 'tests' }
 LogosWutanFactoryTest >> testFactoriesProduceIndependentBooks [
 
 	| first second |
@@ -58,11 +120,13 @@ LogosWutanFactoryTest >> testFactoryAddsAllTheStoryEpisodes [
 	| book episodeTitles |
 	book := LogosBook newWutanFull.
 	episodeTitles := book episodes collect: [ :each | each title ].
-	#( 'Fundación de Wutan' 'El entrenamiento en la hacienda Liu' 'La inclusión en el ejército' 'La época de la revolución'
-	   'Los otros estudiantes de Li Shuwen' 'La llegada a Taiwán' 'Las generaciones de Wutan' 'La revista Wutan' 'Wutan como escuela'
-	   'El fallecimiento de Liu Yunqiao' 'El viaje de Xu Ji a Estados Unidos' 'La escuela de Xu Ji' 'Los estilos que se practican en Wutan' )
-		do: [ :each | self assert: (episodeTitles includes: each) ].
-	self assert: book episodes size equals: 13
+	#( 'Founding of Wutan' 'Liu Yunqiao becomes disciple of Li Shuwen' 'The training at the Liu estate'
+	   'Travels in Shandong and the Little Overlord' 'Death of Li Shuwen' 'Liu Yunqiao arrives in Taiwan'
+	   'The Wutan generations' 'Death of Liu Yunqiao' 'Wutan opens in Anchorage, Alaska' 'Wu Tan USA is founded in New Jersey'
+	   'Wutan UK opens in Southampton' 'Wutan Japan opens in Tokyo' 'Caracas: the magic dragon and the Pachimen Institute'
+	   'Pachi Tanglang reaches Spain' 'The World Wu Tan Kuoshu Federation' 'The styles practiced at Wutan' ) do: [ :each |
+		self assert: (episodeTitles includes: each) ].
+	self assert: book episodes size equals: 29
 ]
 
 { #category : 'tests' }
@@ -71,7 +135,8 @@ LogosWutanFactoryTest >> testFactoryAddsTheLineageCharacters [
 	| book names |
 	book := LogosBook newWutanFull.
 	names := book characters collect: [ :each | each name ].
-	#( 'Huo Diange' 'Xu Ji' 'Lin Zhongxi' 'Su Yuchang' ) do: [ :each | self assert: (names includes: each) ]
+	#( 'Huo Diange' 'Zhang Xiangsan' 'Adam Hsu' 'Lin Zhongxi' 'Su Yuchang' 'Dai Shizhe' 'Masaru Oyanagi' 'Kurt Wong' 'Chen Changlin'
+	   'They Soon Tuan' 'Andy Lianto' ) do: [ :each | self assert: (names includes: each) ]
 ]
 
 { #category : 'tests' }
@@ -79,18 +144,10 @@ LogosWutanFactoryTest >> testFactoryBuildsOnTheSeedBook [
 
 	| book |
 	book := LogosBook newWutanFull.
-	self assert: book title equals: 'Wutan, la escuela de kungfu taiwanesa'.
-	self deny: (book episodeTitled: 'Fundación de Wutan' ifAbsent: [ nil ]) isNil.
-	self assert: book characters size equals: 6.
+	self assert: book title equals: 'Wutan, a school of Taiwanese kung fu'.
+	self deny: (book episodeTitled: 'Founding of Wutan' ifAbsent: [ nil ]) isNil.
+	self assert: book characters size equals: 29.
 	self assert: (book characterNamed: 'Li Shuwen' ifAbsent: [ nil ]) name equals: 'Li Shuwen'
-]
-
-{ #category : 'tests' }
-LogosWutanFactoryTest >> testFallecimientoEpisode [
-
-	| book |
-	book := LogosBook newWutanFull.
-	self assert: (book episodeTitled: 'El fallecimiento de Liu Yunqiao' ifAbsent: [ nil ]) date equals: '1992'
 ]
 
 { #category : 'tests' }
@@ -98,9 +155,34 @@ LogosWutanFactoryTest >> testFoundingEpisodeGainsNarration [
 
 	| book founding |
 	book := LogosBook newWutanFull.
-	founding := book episodeTitled: 'Fundación de Wutan' ifAbsent: [ nil ].
+	founding := book episodeTitled: 'Founding of Wutan' ifAbsent: [ nil ].
 	self deny: founding isNil.
-	self assert: (founding narration includesSubstring: 'Taichung')
+	self assert: (founding narration includesSubstring: '1971').
+	self assert: (founding narration includesSubstring: 'Taipei')
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testFullBookSavesAndReloadsFromFolder [
+
+	| storeRoot loaded fullBook |
+	storeRoot := (FileLocator temp / 'logos-full-book-tests' / UUID new asString) ensureCreateDirectory.
+	[
+		fullBook := LogosBook newWutanFull.
+		self assert: fullBook resources notEmpty.
+		fullBook saveTo: storeRoot.
+		loaded := LogosBook loadFrom: storeRoot.
+		self assert: loaded resources size equals: 26.
+		self assert: loaded characters size equals: 29.
+		self assert: loaded episodes size equals: 29.
+		self assert: loaded parts size equals: 2.
+		self assert: ((loaded characters collect: [ :each | each name ]) includes: 'Andy Lianto').
+		self assert: ((loaded episodes collect: [ :each | each title ]) includes: 'Wutan opens in Anchorage, Alaska').
+		loaded episodes do: [ :each | self assert: each hasCoordinates ].
+		self
+			assert: ((storeRoot / 'characters') children count: [ :eachFolder |
+					 eachFolder children anySatisfy: [ :eachFile | eachFile basename beginsWith: 'portrait.' ] ])
+			equals: 10.
+		loaded characters do: [ :each | self assert: each biography notEmpty ] ] ensure: [ storeRoot ensureDeleteAll ]
 ]
 
 { #category : 'tests' }
@@ -108,11 +190,11 @@ LogosWutanFactoryTest >> testGeneracionesEpisodeLinksTheFirstStudents [
 
 	| book names |
 	book := LogosBook newWutanFull.
-	names := (book episodeTitled: 'Las generaciones de Wutan' ifAbsent: [ nil ]) participants collect: [ :each | each name ].
+	names := (book episodeTitled: 'The Wutan generations' ifAbsent: [ nil ]) participants collect: [ :each | each name ].
 	self assert: (names includes: 'Liu Yunqiao').
-	self assert: (names includes: 'Xu Ji').
-	self assert: (names includes: 'Lin Zhongxi').
-	self assert: (names includes: 'Su Yuchang')
+	self assert: (names includes: 'Adam Hsu').
+	self assert: (names includes: 'Su Yuchang').
+	self assert: (names includes: 'Dai Shizhe')
 ]
 
 { #category : 'tests' }
@@ -132,9 +214,13 @@ LogosWutanFactoryTest >> testLineageCharactersAcknowledgeTheirMasters [
 	book := LogosBook newWutanFull.
 	liuYunqiao := book characterNamed: 'Liu Yunqiao' ifAbsent: [ nil ].
 	liShuwen := book characterNamed: 'Li Shuwen' ifAbsent: [ nil ].
-	self assert: ((book characterNamed: 'Xu Ji' ifAbsent: [ nil ]) knownMasters includes: liuYunqiao).
+	self assert: ((book characterNamed: 'Adam Hsu' ifAbsent: [ nil ]) knownMasters includes: liuYunqiao).
 	self assert: ((book characterNamed: 'Lin Zhongxi' ifAbsent: [ nil ]) knownMasters includes: liuYunqiao).
 	self assert: ((book characterNamed: 'Su Yuchang' ifAbsent: [ nil ]) knownMasters includes: liuYunqiao).
+	self assert:
+		((book characterNamed: 'Kurt Wong' ifAbsent: [ nil ]) knownMasters includes:
+			 (book characterNamed: 'Su Yuchang' ifAbsent: [ nil ])).
+	self assert: ((book characterNamed: 'Masaru Oyanagi' ifAbsent: [ nil ]) knownMasters includes: liuYunqiao).
 	self assert: ((book characterNamed: 'Huo Diange' ifAbsent: [ nil ]) knownMasters includes: liShuwen)
 ]
 
@@ -148,12 +234,28 @@ LogosWutanFactoryTest >> testLookupHelpersReturnAbsentForUnknownNames [
 ]
 
 { #category : 'tests' }
+LogosWutanFactoryTest >> testSchoolsPartDocumentsTheWorldwideCenters [
+
+	| book schoolPart chapterTitles |
+	book := LogosBook newWutanFull.
+	schoolPart := book parts detect: [ :each | each title beginsWith: 'Part two' ] ifNone: [ nil ].
+	self deny: schoolPart isNil.
+	chapterTitles := schoolPart chapters collect: [ :each | each title ].
+	#( 'The schools in Taiwan' 'The schools in the United States' 'The schools in Canada' 'The school in the United Kingdom'
+	   'The schools in Europe' 'The schools in Asia' 'The schools in Latin America and the Caribbean'
+	   'The schools in the Pacific' ) do: [ :each | self assert: (chapterTitles includes: each) ].
+	schoolPart chapters do: [ :each |
+		self assert: ((each text includesSubstring: 'Source') and: [ each text includesSubstring: 'maps/search' ]) ]
+]
+
+{ #category : 'tests' }
 LogosWutanFactoryTest >> testSeedCharactersCarryBiographies [
 
 	| book |
 	book := LogosBook newWutanFull.
-	self assert: ((book characterNamed: 'Li Shuwen' ifAbsent: [ nil ]) biography includesSubstring: 'Lanza Divina').
-	self assert: ((book characterNamed: 'Liu Yunqiao' ifAbsent: [ nil ]) biography includesSubstring: 'Wutan').
+	self assert: ((book characterNamed: 'Li Shuwen' ifAbsent: [ nil ]) biography includesSubstring: 'Divine Spear').
+	self assert:
+		((book characterNamed: 'Liu Yunqiao' ifAbsent: [ nil ]) biography includesSubstring: 'Wu Tan Guoshu Promotion Center').
 	self assert: ((book characterNamed: 'Liu Yunqiao' ifAbsent: [ nil ]) biography includesSubstring: '1949')
 ]
 
@@ -162,8 +264,19 @@ LogosWutanFactoryTest >> testSeedCharactersGainNewStyles [
 
 	| book |
 	book := LogosBook newWutanFull.
-	self assert: ((book characterNamed: 'Li Shuwen' ifAbsent: [ #(  ) ]) styles includes: 'Lanza (Qiang)').
+	self assert: ((book characterNamed: 'Li Shuwen' ifAbsent: [ #(  ) ]) styles includes: 'Liuhe Daqiang long spear').
 	self assert: ((book characterNamed: 'Liu Yunqiao' ifAbsent: [ #(  ) ]) styles includes: 'Baguazhang')
+]
+
+{ #category : 'tests' }
+LogosWutanFactoryTest >> testSourcesAreRecordedAsResources [
+
+	| book |
+	book := LogosBook newWutanFull.
+	self deny: book resources isEmpty.
+	book resources do: [ :each |
+			self assert: each sourceReference notEmpty.
+			self assert: (each sourceReference beginsWith: 'http') ]
 ]
 
 { #category : 'tests' }
@@ -171,30 +284,18 @@ LogosWutanFactoryTest >> testStyleEpisodeDescribesTheThreeStyles [
 
 	| book narration |
 	book := LogosBook newWutanFull.
-	narration := (book episodeTitled: 'Los estilos que se practican en Wutan' ifAbsent: [ nil ]) narration.
+	narration := (book episodeTitled: 'The styles practiced at Wutan' ifAbsent: [ nil ]) narration.
 	self assert: (narration includesSubstring: 'Bajiquan').
-	self assert: (narration includesSubstring: 'Piquaquan').
+	self assert: (narration includesSubstring: 'Piguazhang').
 	self assert: (narration includesSubstring: 'Baguazhang')
 ]
 
 { #category : 'tests' }
 LogosWutanFactoryTest >> testTaiwanArrivalEpisode [
 
-	| book llegada |
+	| book arrival |
 	book := LogosBook newWutanFull.
-	llegada := book episodeTitled: 'La llegada a Taiwán' ifAbsent: [ nil ].
-	self assert: llegada date equals: '1949'.
-	self assert: ((llegada participants collect: [ :each | each name ]) includes: 'Liu Yunqiao')
-]
-
-{ #category : 'tests' }
-LogosWutanFactoryTest >> testXuJiEpisodesLinkHim [
-
-	| book |
-	book := LogosBook newWutanFull.
-	self assert:
-		(((book episodeTitled: 'El viaje de Xu Ji a Estados Unidos' ifAbsent: [ nil ]) participants collect: [ :each | each name ])
-			 includes: 'Xu Ji').
-	self assert:
-		(((book episodeTitled: 'La escuela de Xu Ji' ifAbsent: [ nil ]) participants collect: [ :each | each name ]) includes: 'Xu Ji')
+	arrival := book episodeTitled: 'Liu Yunqiao arrives in Taiwan' ifAbsent: [ nil ].
+	self assert: arrival date equals: '1949'.
+	self assert: ((arrival participants collect: [ :each | each name ]) includes: 'Liu Yunqiao')
 ]

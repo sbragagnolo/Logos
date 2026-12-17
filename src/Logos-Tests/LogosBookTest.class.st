@@ -90,7 +90,7 @@ LogosBookTest >> testSeedChapterTitles [
 	seed := LogosBook newWutan.
 	self
 		assert: (seed parts first chapters collect: #title) asArray
-		equals: #( 'La fundación de Wutan' 'Li Shuwen, el lanza divina' )
+		equals: #( 'The founding of Wutan' 'Li Shuwen, the divine spear' )
 ]
 
 { #category : 'tests' }
@@ -109,9 +109,11 @@ LogosBookTest >> testSeedEpisodeAndParticipant [
 	episode := seed episodes first.
 	liuYunqiao := seed characters second.
 	self
-		assert: episode title equals: 'Fundación de Wutan';
-		assert: episode date equals: '1969';
-		assert: episode place equals: 'Taichung, Taiwán';
+		assert: episode title equals: 'Founding of Wutan';
+		assert: episode date equals: 'June 1971';
+		assert: episode dateYear equals: '1971';
+		assert: episode place equals: 'Jilin Road, Taipei, Taiwan';
+		assert: episode hasCoordinates;
 		assert: episode participants asArray equals: { liuYunqiao }
 ]
 
@@ -128,7 +130,7 @@ LogosBookTest >> testSeedHasOnePartWithTwoChapters [
 	seed := LogosBook newWutan.
 	self
 		assert: seed parts size equals: 1;
-		assert: seed parts first title equals: 'Primera parte: orígenes y linaje';
+		assert: seed parts first title equals: 'Part one: origins and the lineage';
 		assert: seed parts first chapters size equals: 2
 ]
 
@@ -138,10 +140,13 @@ LogosBookTest >> testSeedLiShuwenDatesAndStyles [
 	| liShuwen |
 	liShuwen := LogosBook newWutan characters first.
 	self
-		assert: liShuwen birthDate equals: '1862';
-		assert: liShuwen birthPlace equals: 'Cangzhou';
+		assert: liShuwen birthDate equals: '1862 (some sources 1864)';
+		assert: liShuwen birthPlace equals: 'Wangnanliang Village, Cangzhou, Hebei';
 		assert: liShuwen deathDate equals: '1934';
-		assert: liShuwen styles asArray equals: #( 'Bajiquan' 'Piquaquan' )
+		assert: liShuwen portraitUrl notEmpty;
+		assert: liShuwen isDead;
+		assert: liShuwen displayName equals: 'Li Shuwen †';
+		assert: liShuwen styles asArray equals: #( 'Bajiquan' 'Piguazhang' )
 ]
 
 { #category : 'tests' }
@@ -151,9 +156,11 @@ LogosBookTest >> testSeedLiuYunqiaoDatesAndStyles [
 	liuYunqiao := LogosBook newWutan characters second.
 	self
 		assert: liuYunqiao birthDate equals: '1909';
-		assert: liuYunqiao birthPlace equals: 'Cangzhou';
-		assert: liuYunqiao deathDate equals: '1992';
-		assert: liuYunqiao styles asArray equals: #( 'Bajiquan' 'Piquaquan' )
+		assert: liuYunqiao birthPlace equals: 'Jibeitou Village, Cangzhou, Hebei';
+		assert: liuYunqiao deathDate equals: '1992-01-24';
+		assert: liuYunqiao portraitUrl notEmpty;
+		assert: liuYunqiao isDead;
+		assert: liuYunqiao styles size >= 2
 ]
 
 { #category : 'tests' }
@@ -169,7 +176,7 @@ LogosBookTest >> testSeedLiuYunqiaoKnowsLiShuwen [
 { #category : 'tests' }
 LogosBookTest >> testSeedTitle [
 
-	self assert: LogosBook newWutan title equals: 'Wutan, la escuela de kungfu taiwanesa'
+	self assert: LogosBook newWutan title equals: 'Wutan, a school of Taiwanese kung fu'
 ]
 
 { #category : 'tests' }

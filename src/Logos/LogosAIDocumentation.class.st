@@ -109,18 +109,17 @@ LogosAIDocumentation class >> featureLogosCastSheets [
 **Branch**: `feature/logos-cast`
 **Batch**: second editor feature after the reviewer choices (Cast/Sheet names, two selection announcements, full scalar+list editing with knownMasters read-only in v1, sheet below the editor).
 
-**Cast index (left, `startArea row: 2`)**: new `LogosCastView` showing an easy tree with two labeled sections, `Personajes` and `Episodios`, fed by the book model. The labeled groups are `LogosCastSection` nodes (subclass of `LogosTreeItem`, silent on activation). Entities display through the new `displayName` contract (`LogosTreeItem` answers its title; `LogosCharacter` its name; `LogosEpisode` its title; characters and episodes answer empty `treeChildren`, they are cast-tree leaves).
+**Cast index (left, `startArea row: 2`)**: new `LogosCastView` showing an easy tree with two labeled sections, `Characters` and `Episodes`, fed by the book model. The labeled groups are `LogosCastSection` nodes (subclass of `LogosTreeItem`, silent on activation). Entities display through the new `displayName` contract (`LogosTreeItem` answers its title; `LogosCharacter` its name; `LogosEpisode` its title; characters and episodes answer empty `treeChildren`, they are cast-tree leaves).
 
 **Selection announcements**: `LogosCharacter` and `LogosEpisode` gained `activateOn: aLogosCastView`, mirroring the chapter activation contract: the cast view announces `LogosCharacterSelected` or `LogosEpisodeSelected`, both subclasses of `PulsarAnnouncement` carrying the entity plus the book (factories `on:book:`, with a compatible `on:`), and the tree callback stays type-blind (`item activateOn: self`).
 
-**Editable sheet (right, `centerArea row: 2`)**: new `LogosSheetView`, a two-page notebook (`Personaje` / `Episodio`). Selecting a character or episode loads its values: scalar fields (name, birth and death date and place; title, date, place, context, impact) as editable text inputs, styles and participants as lists with add and remove buttons, and known masters shown read-only. Saving goes through the panel save request (`saveSheet`): edits apply to the live entity first and then persist through `LogosCharacter >> saveOn:` / `LogosEpisode >> saveOn:` leading to the new `LogosBook >> saveCharacter:` / `saveEpisode:` delegating to the new single-entity `LogosStore >> saveCharacter:` / `saveEpisode:` (a folder per entity with its data file and `resources/` folder). A book without a root folder stays purely in memory.
+**Editable sheet (right, `centerArea row: 2`)**: new `LogosSheetView`, a two-page notebook (`Character` / `Episode`). Selecting a character or episode loads its values: scalar fields (name, birth and death date and place; title, date, place, context, impact) as editable text inputs, styles and participants as lists with add and remove buttons, and known masters shown read-only. Saving goes through the panel save request (`saveSheet`): edits apply to the live entity first and then persist through `LogosCharacter >> saveOn:` / `LogosEpisode >> saveOn:` leading to the new `LogosBook >> saveCharacter:` / `saveEpisode:` delegating to the new single-entity `LogosStore >> saveCharacter:` / `saveEpisode:` (a folder per entity with its data file and `resources/` folder). A book without a root folder stays purely in memory.
 
 **UI-correctness lessons locked by tests**: the panel layout of every view must be a Spec executable layout (a presenter used as layout broke the real open with `#asSpLayout`); the sheet notebook exposes its two titled pages; the browser composes four docked panels; the cast to sheet flow works through a shared notification center.
 
 **System-level caveat**: the sheet lists originally used `SpListPresenter` / `SpDropListPresenter`, whose GTK adapter requires the `GtkTreeDataStore` GClass, which is not installed in this image (`GClassError: Class not installed.`, reproducible with `GtkTreeDataStore new` alone). All list widgets now use the proven `SpEasyTreeListViewPresenter` tree family; the list UX therefore renders as small trees with entry-and-button editing paths. The GTK binding gap is flagged for image repair.
 
 **Tests**: `LogosCastViewTest` (sections and children from the book, activation announcements for characters and episodes, silent sections, displayName contract, layout correctness), `LogosCharacterSelectedTest`, `LogosEpisodeSelectedTest`, `LogosSheetViewTest` (value loading from both announcements, edits applied to live entities, folder persistence for characters and episodes, styles and participant editing paths, shared-center integration, layout and notebook correctness), plus browser composition tests. Full suite 85/85 green headless; attach-level verification on the live image with zero Pulsar error notifications.'
-
 ]
 
 { #category : 'features' }
@@ -149,6 +148,29 @@ Folder names are a zero-padded index plus a deterministic slug (lowercase, Spani
 
 **Tests**: `LogosStoreTest` (slugs, full tree layout, round trip with relations and order, chapter md write, rename behavior, sources with relative reference) and `LogosEditorViewTest` updated (save without model answers false, selection carries book, editor content reaches the folder). Full suite 54/54 green headless.'
 
+]
+
+{ #category : 'features' }
+LogosAIDocumentation class >> featureWutanWorldEdition [
+	"Document the Wutan full-book edition in English with worldwide schools, dates and sheets upgrade (December 2026)."
+
+	^ '# Feature: Wutan book in English with worldwide schools and sheet upgrade
+
+**Entry point**: `LogosBook >> newWutanFull` (seed `newWutan` plus `completeWutanContent`).
+
+**Content**: every string of the book is English. The book now carries 29 characters (lineage plus the masters of the worldwide branches), 29 episodes, 8 school chapters in `Part two: the schools of Wutan around the world` and 26 source resources. Every added fact cites its source inline with a `Source:`/`Sources:` mention and URL, and the register lives in `resources`.
+
+**Model additions**: `LogosCharacter >> portraitUrl` (profile photo URL), `isDead` and a `displayName` that appends a dagger for deceased characters. `LogosEpisode >> latitude`, `longitude`, `hasCoordinates`, `dateYear` (first four-digit Gregorian year of the date; Taiwanese era years are never used) and `mapUrl` (Google Maps api=1 link from coordinates, falling back to the place). `displayName` of an episode starts with the year of the date.
+
+**Sheet (view)**: the character page shows a passport sized image (110 x 140) fed from `portraitUrl` with a cached, polite client (`LogosSheetView class >> passportFormForUrl:` using a User-Agent because image hosts require one; the cache lives on the class side so forms are never serialized), a portrait URL field and a *Show photo* button. The episode page shows latitude/longitude fields and a Google Maps link (`SpLinkPresenter`) that follows the typed coordinates or place live. Saving an episode without date or place is refused with an informative message (`saveSheet`), so every episode keeps at least an approximate date. Page titles and cast sections are English (`Character`, `Episode`, `Characters`, `Episodes`).
+
+**Store**: `writeCharacterSton`/`readCharacters` also persist `portraitUrl`; `writeEpisodeSton`/`readEpisodes` persist `latitude` and `longitude`.
+
+**Research bases** (all in `resources`): Wikipedias of en, zh, es, it, fr; official pages of Taipei Wutan and of the current association (`wutan.tw`, `wutang.tw` with the WWKF member list and the 1971.7.15 founding record), the archived registers of Wu Tan USA and the overseas branch list of around 2000, Wu Tan Alaska, Wutan Japan, Pachi Tanglang and Malaysia Wutan directories.
+
+**Note**: the sources place the UK seat of Wutan International in Southampton since 1981 (They Soon Tuan); no London branch appears in the reviewed sources.
+
+**Tests**: the Logos test suite covers everything: full content counts, per episode date/year/place/coordinates and map URLs, the dagger in names, year prefixed display names, source citations in all biographies and school chapters, resource register and the store round trip of the new slots.'
 ]
 
 { #category : 'documentation' }

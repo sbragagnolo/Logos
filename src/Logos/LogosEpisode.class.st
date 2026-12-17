@@ -11,7 +11,9 @@ Class {
 		'context',
 		'impact',
 		'participants',
-		'narration'
+		'narration',
+		'latitude',
+		'longitude'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -64,12 +66,30 @@ LogosEpisode >> date: aString [
 	date := aString
 ]
 
-{ #category : 'displaying' }
+{ #category : 'accessing' }
+LogosEpisode >> dateYear [
+	"Answer the first four-digit Gregorian year found in my date, or nil; Taiwanese era years are never used."
+
+	| matcher |
+	date isEmpty ifTrue: [ ^ nil ].
+	matcher := RxMatcher forString: '\d{4}'.
+	^ (matcher search: date)
+		  ifTrue: [ matcher subexpression: 1 ]
+		  ifFalse: [ nil ]
+]
+
+{ #category : 'accessing' }
 LogosEpisode >> displayName [
-	"Answer the label a tree shows for me."
+	"The tree label starts with the Gregorian year of the date."
 
-	^ title
+	^ (self dateYear ifNotNil: [ :year | year , ' · ' , title ]) ifNil: [ title ]
+]
 
+{ #category : 'accessing' }
+LogosEpisode >> hasCoordinates [
+	"Both coordinates are recorded."
+
+	^ latitude notEmpty and: [ longitude notEmpty ]
 ]
 
 { #category : 'accessing' }
@@ -84,7 +104,7 @@ LogosEpisode >> impact: aString [
 	impact := aString
 ]
 
-{ #category : 'initialization' }
+{ #category : 'accessing' }
 LogosEpisode >> initialize [
 
 	super initialize.
@@ -94,8 +114,43 @@ LogosEpisode >> initialize [
 	context := ''.
 	impact := ''.
 	participants := OrderedCollection new.
-	narration := ''
+	narration := ''.
+	latitude := ''.
+	longitude := ''
+]
 
+{ #category : 'accessing' }
+LogosEpisode >> latitude [
+
+	^ latitude
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> latitude: aString [
+
+	latitude := aString
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> longitude [
+
+	^ longitude
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> longitude: aString [
+
+	longitude := aString
+]
+
+{ #category : 'accessing' }
+LogosEpisode >> mapUrl [
+	"Google Maps link: coordinates when recorded, otherwise the place name."
+
+	self hasCoordinates ifTrue: [
+		^ 'https://www.google.com/maps/search/?api=1&query=' , latitude trimBoth , ',' , longitude trimBoth ].
+	place isEmpty ifTrue: [ ^ nil ].
+	^ 'https://www.google.com/maps/search/?api=1&query=' , (place trimBoth copyReplaceAll: ' ' with: '+')
 ]
 
 { #category : 'accessing' }

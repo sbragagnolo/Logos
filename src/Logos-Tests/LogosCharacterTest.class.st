@@ -19,6 +19,16 @@ LogosCharacterTest >> testAddStyle [
 ]
 
 { #category : 'tests' }
+LogosCharacterTest >> testDeadMarkInNames [
+
+	| master |
+	master := LogosCharacter named: 'A master'.
+	self assert: master displayName equals: 'A master'.
+	master deathDate: '1934'.
+	self assert: master displayName equals: 'A master †'
+]
+
+{ #category : 'tests' }
 LogosCharacterTest >> testDefaults [
 
 	| character |
@@ -46,6 +56,16 @@ LogosCharacterTest >> testKnowsMaster [
 LogosCharacterTest >> testNamedFactory [
 
 	self assert: (LogosCharacter named: 'Li Shuwen') name equals: 'Li Shuwen'
+]
+
+{ #category : 'tests' }
+LogosCharacterTest >> testPortraitUrlDefaultsToEmpty [
+
+	| master |
+	master := LogosCharacter named: 'A master'.
+	self assert: master portraitUrl isEmpty.
+	master portraitUrl: 'https://example.org/photo.jpg'.
+	self assert: master portraitUrl equals: 'https://example.org/photo.jpg'
 ]
 
 { #category : 'tests' }

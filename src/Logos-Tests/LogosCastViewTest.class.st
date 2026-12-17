@@ -144,8 +144,7 @@ LogosCastViewTest >> testTreeRootsAreTwoCastSectionsWithModel [
 	view := LogosCastView basicNew.
 	view setModelBeforeInitialization: book.
 	view initialize.
-	self assert: (view treeRoots size) equals: 2.
-	self assert: (view treeRoots first title) equals: 'Personajes'.
-	self assert: (view treeRoots last title) equals: 'Episodios'
-
+	self assert: view treeRoots size equals: 2.
+	self assert: view treeRoots first title equals: 'Characters'.
+	self assert: view treeRoots last title equals: 'Episodes'
 ]

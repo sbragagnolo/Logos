@@ -12,7 +12,8 @@ Class {
 		'deathPlace',
 		'styles',
 		'knownMasters',
-		'biography'
+		'biography',
+		'portraitUrl'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -102,15 +103,16 @@ LogosCharacter >> deathPlace: aString [
 	deathPlace := aString
 ]
 
-{ #category : 'displaying' }
+{ #category : 'accessing' }
 LogosCharacter >> displayName [
-	"Answer the label a tree shows for me."
+	"The tree label marks deceased characters with a dagger."
 
-	^ name
-
+	^ self isDead
+		  ifTrue: [ name , ' †' ]
+		  ifFalse: [ name ]
 ]
 
-{ #category : 'initialization' }
+{ #category : 'accessing' }
 LogosCharacter >> initialize [
 
 	super initialize.
@@ -119,10 +121,17 @@ LogosCharacter >> initialize [
 	birthPlace := ''.
 	deathDate := ''.
 	deathPlace := ''.
+	portraitUrl := ''.
 	styles := OrderedCollection new.
 	knownMasters := OrderedCollection new.
 	biography := ''
+]
 
+{ #category : 'accessing' }
+LogosCharacter >> isDead [
+	"Answer whether my record carries a death date."
+
+	^ deathDate notEmpty
 ]
 
 { #category : 'accessing' }
@@ -170,6 +179,18 @@ LogosCharacter >> persistUsing: aLogosBook [
 
 	aLogosBook saveCharacter: self
 
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> portraitUrl [
+
+	^ portraitUrl
+]
+
+{ #category : 'accessing' }
+LogosCharacter >> portraitUrl: aString [
+
+	portraitUrl := aString
 ]
 
 { #category : 'printing' }

@@ -32,9 +32,8 @@ LogosCastView >> castPresenter [
 LogosCastView >> castSections [
 
 	^ Array
-		with: (LogosCastSection titled: 'Personajes' entities: model characters)
-		with: (LogosCastSection titled: 'Episodios' entities: model episodes)
-
+		  with: (LogosCastSection titled: 'Characters' entities: model characters)
+		  with: (LogosCastSection titled: 'Episodes' entities: model episodes)
 ]
 
 { #category : 'initialization' }
@@ -82,8 +81,7 @@ LogosCastView >> panelPlaced: aPanelWidgetPresenter [
 { #category : 'private' }
 LogosCastView >> refreshTitle [
 
-	self withPanelWidgetDo: [ :panel | panel title: 'Personajes y episodios' ]
-
+	self withPanelWidgetDo: [ :panel | panel title: 'Characters and episodes' ]
 ]
 
 { #category : 'private' }

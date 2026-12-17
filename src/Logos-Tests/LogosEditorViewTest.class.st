@@ -95,9 +95,8 @@ LogosEditorViewTest >> testPanelTitleFollowsEntityDisplayName [
 	book := LogosBook newWutan.
 	view := LogosEditorView basicNew.
 	view initialize.
-	view eventCharacterSelected: (LogosCharacterSelected on: (book characters first) book: book).
-	self assert: view model displayName equals: (book characters first name)
-
+	view eventCharacterSelected: (LogosCharacterSelected on: book characters first book: book).
+	self assert: view model displayName equals: book characters first displayName
 ]
 
 { #category : 'tests' }
@@ -131,21 +130,20 @@ LogosEditorViewTest >> testSaveFromPersistsChapterInFolder [
 
 	| book2 selection chapterFolder |
 	book2 := LogosBook newWutan.
-	root := (FileLocator temp / 'logos-editor-store-tests' / (UUID new asString)) ensureCreateDirectory.
-	[ book2 saveTo: root.
+	root := (FileLocator temp / 'logos-editor-store-tests' / UUID new asString) ensureCreateDirectory.
+	[
+		book2 saveTo: root.
 		view := LogosEditorView basicNew.
 		view initialize.
 		selection := LogosChapterSelected on: book2 parts first chapters first book: book2.
 		view eventChapterSelected: selection.
-		view editorPresenter text: 'texto previo'.
-		self assert: (view saveFrom: 'contenido desde el editor').
-		chapterFolder := root / 'parts' / '01-primera-parte-origenes-y-linaje' / 'chapters' / '01-la-fundacion-de-wutan'.
+		view editorPresenter text: 'previous text'.
+		self assert: (view saveFrom: 'content from the editor').
+		chapterFolder := root / 'parts' / '01-part-one-origins-and-the-lineage' / 'chapters' / '01-the-founding-of-wutan'.
 		self
-			assert: ((chapterFolder / 'chapter.la-fundacion-de-wutan.md') readStreamDo: [ :eachStream | eachStream contents ])
-			equals: 'contenido desde el editor' ]
-		ensure: [ root ensureDeleteAll ].
+			assert: (chapterFolder / 'chapter.the-founding-of-wutan.md' readStreamDo: [ :eachStream | eachStream contents ])
+			equals: 'content from the editor' ] ensure: [ root ensureDeleteAll ].
 	root := nil
-
 ]
 
 { #category : 'tests' }
@@ -198,37 +196,22 @@ El lanza divina, editado desde el editor.' ]
 { #category : 'tests' }
 LogosEditorViewTest >> testSavingEpisodePersistsNarrationInFolder [
 
-	                                                                                     | storeRoot episode |
-	                                                                                     book := LogosBook newWutan.
-	                                                                                     episode := book episodes first.
-	                                                                                     episode narration:
-		                                                                                     'La escuela se fundo un dia de lluvia.'.
-	                                                                                     view := LogosEditorView basicNew.
-	                                                                                     view initialize.
-	                                                                                     storeRoot := (FileLocator temp
-	                                                                                                   / 'logos-editor-md-tests'
-	                                                                                                   / UUID new asString)
-		                                                                                                  ensureCreateDirectory.
-	                                                                                     [
-		                                                                                     book saveTo: storeRoot.
-		                                                                                     view eventEpisodeSelected:
-			                                                                                     (LogosEpisodeSelected
-				                                                                                      on: episode
-				                                                                                      book: book).
-		                                                                                     view editorPresenter text:
-			                                                                                     'Narracion editada desde el editor.'.
-		                                                                                     self assert:
-			                                                                                     (view saveFrom: view editorPresenter text).
-		                                                                                     self
-			                                                                                     assert:
-				                                                                                     (storeRoot / 'episodes'
-				                                                                                      / '01-fundacion-de-wutan'
-				                                                                                      / 'episode.fundacion-de-wutan.md'
-					                                                                                      readStreamDo: [ :eachStream |
-					                                                                                      eachStream contents ])
-			                                                                                     equals:
-			                                                                                     'Narracion editada desde el editor.' ]
-		                                                                                     ensure: [ storeRoot ensureDeleteAll ]
+	| storeRoot episode |
+	book := LogosBook newWutan.
+	episode := book episodes first.
+	episode narration: 'The school was founded on a rainy day.'.
+	view := LogosEditorView basicNew.
+	view initialize.
+	storeRoot := (FileLocator temp / 'logos-editor-md-tests' / UUID new asString) ensureCreateDirectory.
+	[
+		book saveTo: storeRoot.
+		view eventEpisodeSelected: (LogosEpisodeSelected on: episode book: book).
+		view editorPresenter text: 'Narration edited from the editor.'.
+		self assert: (view saveFrom: view editorPresenter text).
+		self
+			assert: (storeRoot / 'episodes' / '01-founding-of-wutan' / 'episode.founding-of-wutan.md' readStreamDo: [ :eachStream |
+					 eachStream contents ])
+			equals: 'Narration edited from the editor.' ] ensure: [ storeRoot ensureDeleteAll ]
 ]
 
 { #category : 'tests' }

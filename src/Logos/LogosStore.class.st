@@ -51,32 +51,33 @@ LogosStore class >> readCharactersFrom: aRootFolder into: aLogosBook [
 	| charactersFolder characterFolderList characterTable |
 	charactersFolder := aRootFolder / 'characters'.
 	characterTable := Dictionary new.
-	charactersFolder exists
-		ifTrue: [
+	charactersFolder exists ifTrue: [
 			characterFolderList := charactersFolder children sorted: [ :first :second | first basename < second basename ].
 			characterFolderList do: [ :eachFolder |
-				| eachData eachCharacter |
-				eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'character').
-				eachCharacter := LogosCharacter named: (eachData at: #name).
-				eachCharacter
-					birthDate: (eachData at: #birthDate ifAbsent: [ '' ]);
-					birthPlace: (eachData at: #birthPlace ifAbsent: [ '' ]);
-					deathDate: (eachData at: #deathDate ifAbsent: [ '' ]);
-					deathPlace: (eachData at: #deathPlace ifAbsent: [ '' ]).
-				(eachData at: #styles ifAbsent: [ #(  ) ]) do: [ :eachStyle | eachCharacter addStyle: eachStyle ].
-				eachFolder children
-					detect: [ :eachFile | eachFile extension = 'md' ]
-					ifFound: [ :eachMarkdown | eachCharacter biography: (eachMarkdown readStreamDo: [ :eachStream | eachStream contents ]) ].
-				characterTable at: (self slugFromFolderName: eachFolder basename) put: eachCharacter.
-				aLogosBook addCharacter: eachCharacter ].
+					| eachData eachCharacter |
+					eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'character').
+					eachCharacter := LogosCharacter named: (eachData at: #name).
+					eachCharacter
+						birthDate: (eachData at: #birthDate ifAbsent: [ '' ]);
+						birthPlace: (eachData at: #birthPlace ifAbsent: [ '' ]);
+						deathDate: (eachData at: #deathDate ifAbsent: [ '' ]);
+						deathPlace: (eachData at: #deathPlace ifAbsent: [ '' ]);
+						portraitUrl: (eachData at: #portraitUrl ifAbsent: [ '' ]).
+					(eachData at: #styles ifAbsent: [ #(  ) ]) do: [ :eachStyle | eachCharacter addStyle: eachStyle ].
+					eachFolder children
+						detect: [ :eachFile | eachFile extension = 'md' ]
+						ifFound: [ :eachMarkdown | eachCharacter biography: (eachMarkdown readStreamDo: [ :eachStream | eachStream contents ]) ].
+					characterTable at: (self slugFromFolderName: eachFolder basename) put: eachCharacter.
+					aLogosBook addCharacter: eachCharacter ].
 			characterFolderList do: [ :eachFolder |
-				| eachData |
-				eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'character').
-				(eachData at: #knownMasters ifAbsent: [ #(  ) ]) do: [ :eachMasterSlug |
-					characterTable at: eachMasterSlug ifPresent: [ :eachMaster |
-						characterTable at: (self slugFromFolderName: eachFolder basename) ifPresent: [ :eachCharacter | eachCharacter knowsMaster: eachMaster ] ] ] ] ].
+					| eachData |
+					eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'character').
+					(eachData at: #knownMasters ifAbsent: [ #(  ) ]) do: [ :eachMasterSlug |
+							characterTable at: eachMasterSlug ifPresent: [ :eachMaster |
+									characterTable
+										at: (self slugFromFolderName: eachFolder basename)
+										ifPresent: [ :eachCharacter | eachCharacter knowsMaster: eachMaster ] ] ] ] ].
 	^ characterTable
-
 ]
 
 { #category : 'reading' }
@@ -84,25 +85,25 @@ LogosStore class >> readEpisodesFrom: aRootFolder into: aLogosBook using: aChara
 
 	| episodesFolder episodeFolderList |
 	episodesFolder := aRootFolder / 'episodes'.
-	episodesFolder exists
-		ifTrue: [
+	episodesFolder exists ifTrue: [
 			episodeFolderList := episodesFolder children sorted: [ :first :second | first basename < second basename ].
 			episodeFolderList do: [ :eachFolder |
-				| eachData eachEpisode |
-				eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'episode').
-				eachEpisode := LogosEpisode titled: (eachData at: #title).
-				eachEpisode
-					date: (eachData at: #date ifAbsent: [ '' ]);
-					place: (eachData at: #place ifAbsent: [ '' ]);
-					context: (eachData at: #context ifAbsent: [ '' ]);
-					impact: (eachData at: #impact ifAbsent: [ '' ]).
-				eachFolder children
-					detect: [ :eachFile | eachFile extension = 'md' ]
-					ifFound: [ :eachMarkdown | eachEpisode narration: (eachMarkdown readStreamDo: [ :eachStream | eachStream contents ]) ].
-				(eachData at: #participants ifAbsent: [ #(  ) ]) do: [ :eachSlug |
-					aCharacterTable at: eachSlug ifPresent: [ :eachCharacter | eachEpisode addParticipant: eachCharacter ] ].
-				aLogosBook addEpisode: eachEpisode ] ]
-
+					| eachData eachEpisode |
+					eachData := self readStonFrom: (self dataFileFor: eachFolder prefix: 'episode').
+					eachEpisode := LogosEpisode titled: (eachData at: #title).
+					eachEpisode
+						date: (eachData at: #date ifAbsent: [ '' ]);
+						place: (eachData at: #place ifAbsent: [ '' ]);
+						latitude: (eachData at: #latitude ifAbsent: [ '' ]);
+						longitude: (eachData at: #longitude ifAbsent: [ '' ]);
+						context: (eachData at: #context ifAbsent: [ '' ]);
+						impact: (eachData at: #impact ifAbsent: [ '' ]).
+					eachFolder children
+						detect: [ :eachFile | eachFile extension = 'md' ]
+						ifFound: [ :eachMarkdown | eachEpisode narration: (eachMarkdown readStreamDo: [ :eachStream | eachStream contents ]) ].
+					(eachData at: #participants ifAbsent: [ #(  ) ]) do: [ :eachSlug |
+						aCharacterTable at: eachSlug ifPresent: [ :eachCharacter | eachEpisode addParticipant: eachCharacter ] ].
+					aLogosBook addEpisode: eachEpisode ] ]
 ]
 
 { #category : 'reading' }
@@ -210,6 +211,41 @@ LogosStore class >> trimHyphensFrom: aString [
 	^ trimmed
 ]
 
+{ #category : 'writing' }
+LogosStore class >> writeCharacterSton: aLogosCharacter on: aCharacterFolder [
+
+	^ self
+		  writeSton: (Dictionary new
+				   at: #name put: aLogosCharacter name;
+				   at: #birthDate put: (aLogosCharacter birthDate ifNil: [ '' ]);
+				   at: #birthPlace put: (aLogosCharacter birthPlace ifNil: [ '' ]);
+				   at: #deathDate put: (aLogosCharacter deathDate ifNil: [ '' ]);
+				   at: #deathPlace put: (aLogosCharacter deathPlace ifNil: [ '' ]);
+				   at: #portraitUrl put: (aLogosCharacter portraitUrl ifNil: [ '' ]);
+				   at: #styles put: aLogosCharacter styles asArray;
+				   at: #knownMasters put: (aLogosCharacter knownMasters collect: [ :eachMaster | self slugFor: eachMaster name ]) asArray;
+				   yourself)
+		  on: aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.ston')
+]
+
+{ #category : 'writing' }
+LogosStore class >> writeEpisodeSton: aLogosEpisode on: aEpisodeFolder [
+
+	^ self
+		  writeSton: (Dictionary new
+				   at: #title put: aLogosEpisode title;
+				   at: #date put: (aLogosEpisode date ifNil: [ '' ]);
+				   at: #place put: (aLogosEpisode place ifNil: [ '' ]);
+				   at: #latitude put: (aLogosEpisode latitude ifNil: [ '' ]);
+				   at: #longitude put: (aLogosEpisode longitude ifNil: [ '' ]);
+				   at: #context put: (aLogosEpisode context ifNil: [ '' ]);
+				   at: #impact put: (aLogosEpisode impact ifNil: [ '' ]);
+				   at: #participants
+				   put: (aLogosEpisode participants collect: [ :eachParticipant | self slugFor: eachParticipant name ]) asArray;
+				   yourself)
+		  on: aEpisodeFolder / ('episode.' , (self slugFor: aLogosEpisode title) , '.ston')
+]
+
 { #category : 'accessing' }
 LogosStore >> book [
 
@@ -252,17 +288,16 @@ LogosStore >> paddedIndexFor: anIndex [
 ]
 
 { #category : 'helpers' }
-LogosStore >> relativePathFor: aFileReference [
-	"Answer the path of aFileReference relative to the book root folder when it lives inside it; the full path otherwise; empty when there is none."
+LogosStore >> relativePathFor: aPathOrNil [
+	"Answer the path of aPathOrNil relative to the book root folder when it lives inside it; the full path otherwise; empty when there is none; plain strings such as source URLs pass through."
 
 	| eachName rootPrefix |
-	aFileReference ifNil: [ ^ '' ].
-	eachName := aFileReference fullName.
-	rootPrefix := (self root fullName) , '/'.
-	(eachName beginsWith: rootPrefix)
-		ifTrue: [ ^ eachName copyFrom: rootPrefix size + 1 to: eachName size ].
+	aPathOrNil ifNil: [ ^ '' ].
+	aPathOrNil isString ifTrue: [ ^ aPathOrNil ].
+	eachName := aPathOrNil fullName.
+	rootPrefix := self root fullName , '/'.
+	(eachName beginsWith: rootPrefix) ifTrue: [ ^ eachName copyFrom: rootPrefix size + 1 to: eachName size ].
 	^ eachName
-
 ]
 
 { #category : 'accessing' }
@@ -438,26 +473,28 @@ LogosStore >> writeChapterFiles: aLogosChapter in: aChaptersFolder index: anInde
 
 { #category : 'writing' }
 LogosStore >> writeCharacterFiles: aLogosCharacter on: aCharacterFolder [
-	"Write the character data file and the biography markdown file."
+	"Write the character data file, the biography markdown file and, when the character has a portrait, the portrait image file of the save format."
 
 	self writeCharacterSton: aLogosCharacter on: aCharacterFolder.
-	self writeText: (aLogosCharacter biography ifNil: [ '' ]) on: (aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.md'))
-
+	self writeText: (aLogosCharacter biography ifNil: [ '' ]) on: (aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.md')).
+	LogosPortraitLibrary writePortraitFileForUrl: aLogosCharacter portraitUrl intoFolder: aCharacterFolder
 ]
 
 { #category : 'writing' }
 LogosStore >> writeCharacterSton: aLogosCharacter on: aCharacterFolder [
 
-	^ self writeSton: (Dictionary new
-		at: #name put: aLogosCharacter name;
-		at: #birthDate put: (aLogosCharacter birthDate ifNil: [ '' ]);
-		at: #birthPlace put: (aLogosCharacter birthPlace ifNil: [ '' ]);
-		at: #deathDate put: (aLogosCharacter deathDate ifNil: [ '' ]);
-		at: #deathPlace put: (aLogosCharacter deathPlace ifNil: [ '' ]);
-		at: #styles put: aLogosCharacter styles asArray;
-		at: #knownMasters put: (aLogosCharacter knownMasters collect: [ :eachMaster | self slugFor: eachMaster name ]) asArray;
-		yourself) on: (aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.ston'))
-
+	^ self
+		  writeSton: (Dictionary new
+				   at: #name put: aLogosCharacter name;
+				   at: #birthDate put: (aLogosCharacter birthDate ifNil: [ '' ]);
+				   at: #birthPlace put: (aLogosCharacter birthPlace ifNil: [ '' ]);
+				   at: #deathDate put: (aLogosCharacter deathDate ifNil: [ '' ]);
+				   at: #deathPlace put: (aLogosCharacter deathPlace ifNil: [ '' ]);
+				   at: #portraitUrl put: (aLogosCharacter portraitUrl ifNil: [ '' ]);
+				   at: #styles put: aLogosCharacter styles asArray;
+				   at: #knownMasters put: (aLogosCharacter knownMasters collect: [ :eachMaster | self slugFor: eachMaster name ]) asArray;
+				   yourself)
+		  on: aCharacterFolder / ('character.' , (self slugFor: aLogosCharacter name) , '.ston')
 ]
 
 { #category : 'writing' }
@@ -472,15 +509,19 @@ LogosStore >> writeEpisodeFiles: aLogosEpisode on: aEpisodeFolder [
 { #category : 'writing' }
 LogosStore >> writeEpisodeSton: aLogosEpisode on: aEpisodeFolder [
 
-	^ self writeSton: (Dictionary new
-		at: #title put: aLogosEpisode title;
-		at: #date put: (aLogosEpisode date ifNil: [ '' ]);
-		at: #place put: (aLogosEpisode place ifNil: [ '' ]);
-		at: #context put: (aLogosEpisode context ifNil: [ '' ]);
-		at: #impact put: (aLogosEpisode impact ifNil: [ '' ]);
-		at: #participants put: (aLogosEpisode participants collect: [ :eachParticipant | self slugFor: eachParticipant name ]) asArray;
-		yourself) on: (aEpisodeFolder / ('episode.' , (self slugFor: aLogosEpisode title) , '.ston'))
-
+	^ self
+		  writeSton: (Dictionary new
+				   at: #title put: aLogosEpisode title;
+				   at: #date put: (aLogosEpisode date ifNil: [ '' ]);
+				   at: #place put: (aLogosEpisode place ifNil: [ '' ]);
+				   at: #latitude put: (aLogosEpisode latitude ifNil: [ '' ]);
+				   at: #longitude put: (aLogosEpisode longitude ifNil: [ '' ]);
+				   at: #context put: (aLogosEpisode context ifNil: [ '' ]);
+				   at: #impact put: (aLogosEpisode impact ifNil: [ '' ]);
+				   at: #participants
+				   put: (aLogosEpisode participants collect: [ :eachParticipant | self slugFor: eachParticipant name ]) asArray;
+				   yourself)
+		  on: aEpisodeFolder / ('episode.' , (self slugFor: aLogosEpisode title) , '.ston')
 ]
 
 { #category : 'writing' }
