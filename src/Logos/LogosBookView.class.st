@@ -33,6 +33,23 @@ LogosBookView >> chooseBookDirectoryOf: aTitle [
 	^ dialog selectedEntry
 ]
 
+{ #category : 'accessing' }
+LogosBookView >> commandButtons [
+
+	^ commandButtons
+]
+
+{ #category : 'initialization' }
+LogosBookView >> compactButtonLabeled: aText action: aBlock [
+	| newButton |
+	newButton := (self instantiate: SpButtonPresenter)
+		label: aText;
+		action: aBlock;
+		yourself.
+	newButton addStyle: 'compact'.
+	^ newButton
+]
+
 { #category : 'book commands' }
 LogosBookView >> exportThroughDialog [
 	"Open the export dialog synchronously and run the export with the chosen options."
@@ -68,13 +85,22 @@ LogosBookView >> informBookCommand: aText [
 LogosBookView >> initializePresenters [
 	super initializePresenters.
 	self addStyle: 'logosBookView'.
+	commandButtons := self instantiate: SpPresenter.
 	libraryPresenter := self newEasyTreeListView
-	                    addStyle: 'stTree';
-	                    roots: self treeRoots;
-	                    children: [ :item | item treeChildren ];
-	                    display: [ :item | item title ];
-	                    whenSelectedItemChangedDo: [ :item | item ifNotNil: [ item activateOn: self ] ].
+				addStyle: 'stTree';
+				roots: self treeRoots;
+				children: [ :item | item treeChildren ];
+				display: [ :item | item title ];
+				whenSelectedItemChangedDo: [ :item | item ifNotNil: [ item activateOn: self ] ].
+	commandButtons layout: (SpBoxLayout newLeftToRight
+				spacing: 4;
+				add: (self compactButtonLabeled: 'Open' action: [ self openFromDisk ]);
+				add: (self compactButtonLabeled: 'Save' action: [ self saveToDisk ]);
+				add: (self compactButtonLabeled: 'Save in' action: [ self saveInFolderOfChoice ]);
+				add: (self compactButtonLabeled: 'Export' action: [ self exportThroughDialog ]);
+				yourself).
 	self layout: (SpBoxLayout newTopToBottom
+			 add: commandButtons withConstraints: [ :eachConstraint | eachConstraint height: 30 ];
 			 add: libraryPresenter expand: true;
 			 yourself)
 ]
@@ -116,37 +142,6 @@ LogosBookView >> panelPlaced: aPanelWidgetPresenter [
 
 	super panelPlaced: aPanelWidgetPresenter.
 	self refreshTitle
-]
-
-{ #category : 'book commands' }
-LogosBookView >> panelWidgetActions [
-	"Answer the small panel header actions for the book file management (open, save, save in, export)."
-
-	| group |
-	group := SpActionGroup new
-		         id: #bookFileActions;
-		         yourself.
-	group addActionWith: [ :action |
-			action
-				name: 'Open';
-				description: 'Open a book from disk';
-				action: [ self openFromDisk ] ].
-	group addActionWith: [ :action |
-			action
-				name: 'Save';
-				description: 'Save the book in its current folder';
-				action: [ self saveToDisk ] ].
-	group addActionWith: [ :action |
-			action
-				name: 'Save in';
-				description: 'Choose where to keep the book and save it';
-				action: [ self saveInFolderOfChoice ] ].
-	group addActionWith: [ :action |
-			action
-				name: 'Export';
-				description: 'Export the book, characters and episodes to Markdown or PDF';
-				action: [ self exportThroughDialog ] ].
-	^ group
 ]
 
 { #category : 'private' }
