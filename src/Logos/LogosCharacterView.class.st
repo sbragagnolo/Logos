@@ -24,6 +24,11 @@ Class {
 	#tag : 'View'
 }
 
+{ #category : 'private - class helpers' }
+LogosCharacterView class >> noPortraitForm [
+	"Answer the placeholder shown when a character has no portrait yet."
+]
+
 { #category : 'actions' }
 LogosCharacterView >> addCharacterStyle [
 	"Add the typed style to the loaded character and refresh the list."
