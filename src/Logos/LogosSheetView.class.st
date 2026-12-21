@@ -1,39 +1,16 @@
 "
-I am the editable sheet panel of the Logos browser: I load the character or episode announced from the cast index, show and let the reviewer edit its values (scalar fields plus editable styles and participants lists, known masters read-only), and persist through the book store on the panel save request.
+Hub panel of the character and the episode sheets. It composes a LogosCharacterView page and a LogosEpisodeView page in a notebook, listens to the selection and book announcements and orchestrates saving; the widgets and the edit logic live in the pages.
 "
 Class {
 	#name : 'LogosSheetView',
 	#superclass : 'PulsarBaseView',
 	#instVars : [
 		'notebookPresenter',
-		'characterPage',
-		'episodePage',
+		'characterView',
+		'episodeView',
 		'book',
 		'character',
-		'episode',
-		'selectedStyle',
-		'selectedParticipant',
-		'participantCandidate',
-		'characterNameField',
-		'characterBirthDateField',
-		'characterBirthPlaceField',
-		'characterDeathDateField',
-		'characterDeathPlaceField',
-		'characterStylesList',
-		'characterStylesInput',
-		'characterMastersList',
-		'episodeTitleField',
-		'episodeDateField',
-		'episodePlaceField',
-		'episodeContextField',
-		'episodeImpactField',
-		'episodeParticipantsList',
-		'participantPickList',
-		'characterPortraitField',
-		'characterPortraitImage',
-		'episodeLatitudeField',
-		'episodeLongitudeField',
-		'episodeMapLink'
+		'episode'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -77,46 +54,13 @@ LogosSheetView class >> noPortraitForm [
 { #category : 'actions' }
 LogosSheetView >> addCharacterStyle [
 
-	character ifNil: [ ^ self ].
-	characterStylesInput text notEmpty
-		ifFalse: [ ^ self ].
-	character addStyle: characterStylesInput text.
-	characterStylesInput text: ''.
-	self refreshCharacterStyles
-
+	self characterView addCharacterStyle
 ]
 
 { #category : 'actions' }
 LogosSheetView >> addEpisodeParticipant [
 
-	participantCandidate ifNil: [ ^ self ].
-	episode ifNil: [ ^ self ].
-	episode addParticipant: participantCandidate.
-	self refreshEpisodeParticipants
-
-]
-
-{ #category : 'private' }
-LogosSheetView >> applyCharacterFields [
-
-	character name: characterNameField text.
-	character birthDate: characterBirthDateField text.
-	character birthPlace: characterBirthPlaceField text.
-	character deathDate: characterDeathDateField text.
-	character deathPlace: characterDeathPlaceField text.
-	character portraitUrl: characterPortraitField text
-]
-
-{ #category : 'private' }
-LogosSheetView >> applyEpisodeFields [
-
-	episode title: episodeTitleField text.
-	episode date: episodeDateField text.
-	episode place: episodePlaceField text.
-	episode latitude: episodeLatitudeField text.
-	episode longitude: episodeLongitudeField text.
-	episode context: episodeContextField text.
-	episode impact: episodeImpactField text
+	self episodeView addEpisodeParticipant
 ]
 
 { #category : 'accessing' }
@@ -136,151 +80,78 @@ LogosSheetView >> character [
 { #category : 'accessing' }
 LogosSheetView >> characterBirthDateField [
 
-	^ characterBirthDateField
-
+	^ self characterView characterBirthDateField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterBirthPlaceField [
 
-	^ characterBirthPlaceField
-
+	^ self characterView characterBirthPlaceField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterDeathDateField [
 
-	^ characterDeathDateField
-
+	^ self characterView characterDeathDateField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterDeathPlaceField [
 
-	^ characterDeathPlaceField
-
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> characterFieldsGrid [
-
-	^ SpGridLayout new
-		  columnHomogeneous: false;
-		  column: 2 expand: true;
-		  add: 'Name' atPoint: 1 @ 1;
-		  add: characterNameField atPoint: 2 @ 1;
-		  add: 'Birth date' atPoint: 1 @ 2;
-		  add: characterBirthDateField atPoint: 2 @ 2;
-		  add: 'Birth place' atPoint: 1 @ 3;
-		  add: characterBirthPlaceField atPoint: 2 @ 3;
-		  add: 'Death date' atPoint: 1 @ 4;
-		  add: characterDeathDateField atPoint: 2 @ 4;
-		  add: 'Death place' atPoint: 1 @ 5;
-		  add: characterDeathPlaceField atPoint: 2 @ 5;
-		  add: 'Portrait URL' atPoint: 1 @ 6;
-		  add: characterPortraitField atPoint: 2 @ 6;
-		  yourself
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> characterFolder [
-	"Folder where the loaded character lives in the save format, when the book is rooted and the character is store; answer nil otherwise."
-
-	(book isNil or: [ book rootFolder isNil or: [ character isNil ] ]) ifTrue: [ ^ nil ].
-	^ book rootFolder / 'characters' / (LogosStore slugFor: character name)
+	^ self characterView characterDeathPlaceField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterMastersList [
 
-	^ characterMastersList
-
+	^ self characterView characterMastersList
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterNameField [
 
-	^ characterNameField
-
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> characterPageLayout [
-
-	| stylesRow passportRow |
-	stylesRow := SpBoxLayout newLeftToRight
-		             add: characterStylesInput;
-		             add: (self newButtonLabeled: 'Add style' action: [ self addCharacterStyle ]);
-		             add: (self newButtonLabeled: 'Remove style' action: [ self removeSelectedCharacterStyle ]);
-		             yourself.
-	passportRow := SpBoxLayout newLeftToRight
-		               add: (self newLabelWithText: 'Passport photo');
-		               add: characterPortraitImage withConstraints: [ :eachImage |
-				               eachImage
-					               width: 10;
-					               height: 10 ];
-		               add: (self newButtonLabeled: 'Show photo' action: [ self refreshCharacterPortrait ]);
-		               yourself.
-	^ SpBoxLayout newTopToBottom
-		  add: passportRow;
-		  add: self characterFieldsGrid;
-		  add: stylesRow;
-		  add: characterStylesList expand: true;
-		  add: (self newLabelWithText: 'Known masters');
-		  add: characterMastersList expand: true;
-		  yourself
+	^ self characterView characterNameField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterPortraitField [
 
-	^ characterPortraitField
+	^ self characterView characterPortraitField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterPortraitImage [
 
-	^ characterPortraitImage
+	^ self characterView characterPortraitImage
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterStylesInput [
 
-	^ characterStylesInput
-
+	^ self characterView characterStylesInput
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> characterStylesList [
 
-	^ characterStylesList
+	^ self characterView characterStylesList
+]
 
+{ #category : 'accessing' }
+LogosSheetView >> characterView [
+
+	^ characterView
 ]
 
 { #category : 'private' }
 LogosSheetView >> detachFromDocument [
-	"Unload the current character/episode and clear the sheet fields (used when the browser adopts another book)."
+	"Unload the current character and episode, clearing both pages (used when the browser adopts another book)."
+
 	character := nil.
 	episode := nil.
 	book := nil.
-	characterNameField text: ''.
-	characterBirthDateField text: ''.
-	characterBirthPlaceField text: ''.
-	characterDeathDateField text: ''.
-	characterDeathPlaceField text: ''.
-	characterPortraitField text: ''.
-	episodeTitleField text: ''.
-	episodeDateField text: ''.
-	episodePlaceField text: ''.
-	episodeLatitudeField text: ''.
-	episodeLongitudeField text: ''.
-	episodeContextField text: ''.
-	episodeImpactField text: ''.
-	self refreshCharacterPortrait.
-	self refreshCharacterStyles.
-	self refreshCharacterMasters.
-	self refreshEpisodeParticipants.
-	self refreshParticipantPicker
+	self characterView reset.
+	self episodeView reset
 ]
 
 { #category : 'accessing' }
@@ -293,146 +164,84 @@ LogosSheetView >> episode [
 { #category : 'accessing' }
 LogosSheetView >> episodeContextField [
 
-	^ episodeContextField
-
+	^ self episodeView episodeContextField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeDateField [
 
-	^ episodeDateField
-
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> episodeFieldsGrid [
-
-	^ SpGridLayout new
-		  columnHomogeneous: false;
-		  column: 2 expand: true;
-		  add: 'Title' atPoint: 1 @ 1;
-		  add: episodeTitleField atPoint: 2 @ 1;
-		  add: 'Date (at least approximate)' atPoint: 1 @ 2;
-		  add: episodeDateField atPoint: 2 @ 2;
-		  add: 'Place' atPoint: 1 @ 3;
-		  add: episodePlaceField atPoint: 2 @ 3;
-		  add: 'Latitude' atPoint: 1 @ 4;
-		  add: episodeLatitudeField atPoint: 2 @ 4;
-		  add: 'Longitude' atPoint: 1 @ 5;
-		  add: episodeLongitudeField atPoint: 2 @ 5;
-		  add: 'Context' atPoint: 1 @ 6;
-		  add: episodeContextField atPoint: 2 @ 6;
-		  add: 'Impact' atPoint: 1 @ 7;
-		  add: episodeImpactField atPoint: 2 @ 7;
-		  yourself
+	^ self episodeView episodeDateField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeImpactField [
 
-	^ episodeImpactField
-
+	^ self episodeView episodeImpactField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeLatitudeField [
 
-	^ episodeLatitudeField
+	^ self episodeView episodeLatitudeField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeLongitudeField [
 
-	^ episodeLongitudeField
+	^ self episodeView episodeLongitudeField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeMapLink [
 
-	^ episodeMapLink
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> episodePageLayout [
-
-	| participantsRow mapRow |
-	participantsRow := SpBoxLayout newLeftToRight
-		                   add: (self newButtonLabeled: 'Add participant' action: [ self addEpisodeParticipant ]);
-		                   add: (self newButtonLabeled: 'Remove participant' action: [ self removeSelectedEpisodeParticipant ]);
-		                   yourself.
-	mapRow := SpBoxLayout newLeftToRight
-		          add: (self newLabelWithText: 'Place on map');
-		          add: episodeMapLink;
-		          yourself.
-	^ SpBoxLayout newTopToBottom
-		  add: self episodeFieldsGrid;
-		  add: mapRow;
-		  add: (self newLabelWithText: 'Choose participant character');
-		  add: participantPickList expand: true;
-		  add: participantsRow;
-		  add: episodeParticipantsList expand: true;
-		  yourself
+	^ self episodeView episodeMapLink
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeParticipantsList [
 
-	^ episodeParticipantsList
-
+	^ self episodeView episodeParticipantsList
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodePlaceField [
 
-	^ episodePlaceField
-
+	^ self episodeView episodePlaceField
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> episodeTitleField [
 
-	^ episodeTitleField
+	^ self episodeView episodeTitleField
+]
 
+{ #category : 'accessing' }
+LogosSheetView >> episodeView [
+
+	^ episodeView
 ]
 
 { #category : 'private' }
 LogosSheetView >> eventCharacterSelected: anAnnouncement [
+	"Remember the loaded character and book, refresh the character page plus the picker and show the character page."
 
 	book := anAnnouncement book.
 	character := anAnnouncement character.
 	episode := nil.
-	selectedStyle := nil.
-	characterNameField text: character name.
-	characterBirthDateField text: character birthDate.
-	characterBirthPlaceField text: character birthPlace.
-	characterDeathDateField text: character deathDate.
-	characterDeathPlaceField text: character deathPlace.
-	characterPortraitField text: character portraitUrl.
-	self refreshCharacterPortrait.
-	self refreshCharacterStyles.
-	self refreshCharacterMasters.
-	self refreshParticipantPicker.
+	self characterView loadCharacter: character book: book.
+	self episodeView book: book.
+	self episodeView refreshParticipantPicker.
 	notebookPresenter selectPageIndex: 1
 ]
 
 { #category : 'private' }
 LogosSheetView >> eventEpisodeSelected: anAnnouncement [
+	"Remember the loaded episode and book, refresh the episode page and show it."
 
 	book := anAnnouncement book.
 	episode := anAnnouncement episode.
 	character := nil.
-	selectedParticipant := nil.
-	participantCandidate := nil.
-	episodeTitleField text: episode title.
-	episodeDateField text: episode date.
-	episodePlaceField text: episode place.
-	episodeLatitudeField text: episode latitude.
-	episodeLongitudeField text: episode longitude.
-	episodeContextField text: episode context.
-	episodeImpactField text: episode impact.
-	self refreshEpisodeMapLink.
-	self refreshEpisodeParticipants.
-	self refreshParticipantPicker.
+	self episodeView loadEpisode: episode book: book.
 	notebookPresenter selectPageIndex: 2
 ]
 
@@ -456,124 +265,18 @@ LogosSheetView >> initializePanelWidget: aPanelWidgetPresenter [
 
 { #category : 'initialization' }
 LogosSheetView >> initializePresenters [
+	"Compose the notebook with the character and the episode pages."
 
 	super initializePresenters.
-	self instantiateFields.
-	self instantiateLists.
-	characterPage := self instantiate: SpPresenter.
-	characterPage layout: self characterPageLayout.
-	episodePage := self instantiate: SpPresenter.
-	episodePage layout: self episodePageLayout.
+	characterView := self instantiate: LogosCharacterView.
+	episodeView := self instantiate: LogosEpisodeView.
 	notebookPresenter := self instantiate: SpNotebookPresenter.
 	notebookPresenter
-		addPage: (SpNotebookPage title: 'Character' provider: [ characterPage ]);
-		addPage: (SpNotebookPage title: 'Episode' provider: [ episodePage ]).
+		addPage: (SpNotebookPage title: 'Character' provider: [ self characterView ]);
+		addPage: (SpNotebookPage title: 'Episode' provider: [ self episodeView ]).
 	self layout: (SpBoxLayout newTopToBottom
 			 add: notebookPresenter expand: true;
 			 yourself)
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> instantiateFields [
-
-	characterNameField := self instantiate: SpTextPresenter.
-	characterBirthDateField := self instantiate: SpTextPresenter.
-	characterBirthPlaceField := self instantiate: SpTextPresenter.
-	characterDeathDateField := self instantiate: SpTextPresenter.
-	characterDeathPlaceField := self instantiate: SpTextPresenter.
-	characterPortraitField := self instantiate: SpTextPresenter.
-	characterPortraitImage := self instantiate: SpImagePresenter.
-	characterPortraitImage beAutoScale.
-	episodeTitleField := self instantiate: SpTextPresenter.
-	episodeDateField := self instantiate: SpTextPresenter.
-	episodePlaceField := self instantiate: SpTextPresenter.
-	episodeContextField := self instantiate: SpTextPresenter.
-	episodeImpactField := self instantiate: SpTextPresenter.
-	episodeLatitudeField := self instantiate: SpTextPresenter.
-	episodeLongitudeField := self instantiate: SpTextPresenter.
-	episodeMapLink := self instantiate: SpLinkPresenter.
-	episodeMapLink label: 'Open in Google Maps'.
-	episodeLatitudeField whenTextChangedDo: [ self refreshEpisodeMapLink ].
-	episodeLongitudeField whenTextChangedDo: [ self refreshEpisodeMapLink ].
-	episodePlaceField whenTextChangedDo: [ self refreshEpisodeMapLink ]
-]
-
-{ #category : 'initialization' }
-LogosSheetView >> instantiateLists [
-
-	                                                                                     characterStylesList := self
-		                                                                                                            newEasyTreeListView
-		                                                                                                            addStyle: 'stTree';
-		                                                                                                            roots: #(  );
-		                                                                                                            children: [
-			                                                                                                            :eachItem | #(  ) ];
-		                                                                                                            display: [ :eachItem |
-			                                                                                                            eachItem asString ];
-		                                                                                                            yourself.
-	                                                                                     characterStylesInput := self instantiate:
-		                                                                                                             SpTextPresenter.
-	                                                                                     characterMastersList := self
-		                                                                                                             newEasyTreeListView
-		                                                                                                             addStyle: 'stTree';
-		                                                                                                             roots: #(  );
-		                                                                                                             children: [
-			                                                                                                             :eachItem | #(  ) ];
-		                                                                                                             display: [
-			                                                                                                             :eachItem |
-			                                                                                                             eachItem
-				                                                                                                             displayName ];
-		                                                                                                             yourself.
-	                                                                                     episodeParticipantsList := self
-		                                                                                                                newEasyTreeListView
-		                                                                                                                addStyle:
-			                                                                                                                'stTree';
-		                                                                                                                roots: #(  );
-		                                                                                                                children: [
-			                                                                                                                :eachItem |
-			                                                                                                                #(  ) ];
-		                                                                                                                display: [
-			                                                                                                                :eachItem |
-			                                                                                                                eachItem
-				                                                                                                                displayName ];
-		                                                                                                                yourself.
-	                                                                                     participantPickList := self
-		                                                                                                            newEasyTreeListView
-		                                                                                                            addStyle: 'stTree';
-		                                                                                                            roots: #(  );
-		                                                                                                            children: [
-			                                                                                                            :eachItem | #(  ) ];
-		                                                                                                            display: [ :eachItem |
-			                                                                                                            eachItem
-				                                                                                                            displayName ];
-		
-		                                                                                                            whenSelectedItemChangedDo: [
-			                                                                                                            :eachCandidate |
-			                                                                                                            participantCandidate := eachCandidate ];
-		                                                                                                            yourself.
-	                                                                                     characterStylesList
-		                                                                                     whenSelectedItemChangedDo: [ :eachStyle |
-		                                                                                     selectedStyle := eachStyle ].
-	                                                                                     episodeParticipantsList
-		                                                                                     whenSelectedItemChangedDo: [
-		                                                                                     :eachParticipant |
-		                                                                                     selectedParticipant := eachParticipant ]
-]
-
-{ #category : 'private' }
-LogosSheetView >> newButtonLabeled: aString action: aBlock [
-
-	^ (self instantiate: SpButtonPresenter)
-		label: aString;
-		action: aBlock;
-		yourself
-
-]
-
-{ #category : 'private' }
-LogosSheetView >> newLabelWithText: aString [
-
-	^ (self instantiate: SpLabelPresenter) label: aString
-
 ]
 
 { #category : 'accessing' }
@@ -615,127 +318,25 @@ LogosSheetView >> panelPlaced: aPanelWidgetPresenter [
 { #category : 'accessing' }
 LogosSheetView >> participantCandidate [
 
-	^ participantCandidate
-
+	^ self episodeView participantCandidate
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> participantCandidate: aLogosCharacter [
-	participantCandidate := aLogosCharacter
 
+	self episodeView participantCandidate: aLogosCharacter
 ]
 
 { #category : 'accessing' }
 LogosSheetView >> participantPickList [
 
-	^ participantPickList
-
+	^ self episodeView participantPickList
 ]
 
 { #category : 'private' }
 LogosSheetView >> passportImageForForm: aForm [
-	"Scale aForm into the passport frame of 110 by 140, centered on a light background, so every portrait is seen at photo size."
 
-	| backing scaled origin blitter |
-	scaled := aForm scaledToSize: 110 @ 140.
-	backing := Form extent: 110 @ 140 depth: 32.
-	(FormCanvas on: backing) fillColor: (Color r: 0.93 g: 0.94 b: 0.96).
-	origin := (110 - scaled width max: 0) // 2 @ (140 - scaled height max: 0) // 2.
-	blitter := BitBlt
-		           destForm: backing
-		           sourceForm: scaled
-		           halftoneForm: nil
-		           combinationRule: 34
-		           destOrigin: origin
-		           sourceOrigin: 0 @ 0
-		           extent: scaled extent
-		           clipRect: backing boundingBox.
-	blitter copyBits.
-	^ backing
-]
-
-{ #category : 'updating' }
-LogosSheetView >> refreshCharacterMasters [
-
-	characterMastersList roots: (character
-		ifNil: [ #(  ) ]
-		ifNotNil: [ character knownMasters asArray ])
-
-]
-
-{ #category : 'private' }
-LogosSheetView >> refreshCharacterPortrait [
-	"Load the portrait of the loaded character scaled to the passport frame, preferring the embedded portrait and the saved file."
-
-	| form |
-	character ifNil: [ ^ self ].
-	character portraitUrl isEmpty ifTrue: [
-			characterPortraitImage image: (self passportImageForForm: self class noPortraitForm).
-			^ self ].
-	form := LogosPortraitLibrary passportFormForUrl: character portraitUrl diskFolder: self characterFolder.
-	characterPortraitImage image: (self passportImageForForm: (form ifNil: [ self class noPortraitForm ]))
-]
-
-{ #category : 'updating' }
-LogosSheetView >> refreshCharacterStyles [
-
-	characterStylesList roots: (character
-		ifNil: [ #(  ) ]
-		ifNotNil: [ character styles asArray ])
-
-]
-
-{ #category : 'private' }
-LogosSheetView >> refreshEpisodeMapLink [
-	"Point the Google Maps link at the coordinates or place currently being edited."
-
-	| latitudeText longitudeText queryUrl |
-	character ifNotNil: [ ^ self ].
-	episode ifNil: [ ^ self ].
-	latitudeText := episodeLatitudeField text trimBoth.
-	longitudeText := episodeLongitudeField text trimBoth.
-	(latitudeText notEmpty and: [ longitudeText notEmpty ])
-		ifTrue: [ queryUrl := 'https://www.google.com/maps/search/?api=1&query=' , latitudeText , ',' , longitudeText ]
-		ifFalse: [
-				episodePlaceField text trimBoth isEmpty
-					ifTrue: [ queryUrl := nil ]
-					ifFalse: [
-						queryUrl := 'https://www.google.com/maps/search/?api=1&query='
-						            , (episodePlaceField text trimBoth copyReplaceAll: ' ' with: '+') ] ].
-	queryUrl
-		ifNil: [
-				episodeMapLink action: [ ].
-				episodeMapLink label: 'No place to map yet' ]
-		ifNotNil: [
-				episodeMapLink url: queryUrl.
-				episodeMapLink label: 'Open in Google Maps' ]
-]
-
-{ #category : 'updating' }
-LogosSheetView >> refreshEpisodeParticipants [
-
-	episodeParticipantsList roots: (episode
-		ifNil: [ #(  ) ]
-		ifNotNil: [ episode participants asArray ])
-
-]
-
-{ #category : 'updating' }
-LogosSheetView >> refreshEpisodeParticipantsDropList [
-
-	episodeParticipantsDropList items: (book
-		ifNil: [ #(  ) ]
-		ifNotNil: [ book characters ])
-
-]
-
-{ #category : 'updating' }
-LogosSheetView >> refreshParticipantPicker [
-
-	participantPickList roots: (book
-		ifNil: [ #(  ) ]
-		ifNotNil: [ book characters asArray ])
-
+	^ self characterView passportImageForForm: aForm
 ]
 
 { #category : 'private' }
@@ -759,37 +360,25 @@ LogosSheetView >> registerToEvents [
 { #category : 'actions' }
 LogosSheetView >> removeCharacterStyle: aString [
 
-	character ifNil: [ ^ self ].
-	character styles remove: aString ifAbsent: [ nil ].
-	self refreshCharacterStyles
-
+	self characterView removeCharacterStyle: aString
 ]
 
 { #category : 'actions' }
 LogosSheetView >> removeEpisodeParticipant: aLogosCharacter [
 
-	episode ifNil: [ ^ self ].
-	episode participants remove: aLogosCharacter ifAbsent: [ nil ].
-	self refreshEpisodeParticipants
-
+	self episodeView removeEpisodeParticipant: aLogosCharacter
 ]
 
 { #category : 'actions' }
 LogosSheetView >> removeSelectedCharacterStyle [
 
-	selectedStyle ifNil: [ ^ self ].
-	self removeCharacterStyle: selectedStyle.
-	selectedStyle := nil
-
+	self characterView removeSelectedCharacterStyle
 ]
 
 { #category : 'actions' }
 LogosSheetView >> removeSelectedEpisodeParticipant [
 
-	selectedParticipant ifNil: [ ^ self ].
-	self removeEpisodeParticipant: selectedParticipant.
-	selectedParticipant := nil
-
+	self episodeView removeSelectedEpisodeParticipant
 ]
 
 { #category : 'actions' }
@@ -797,52 +386,28 @@ LogosSheetView >> saveSheet [
 	"Apply the edited fields to the loaded entity and persist it through its book; an episode always needs a date and a place."
 
 	character ifNotNil: [
-			self applyCharacterFields.
+			self characterView applyFieldsTo: character.
 			book notNil ifTrue: [
 					book ensureRootFolder.
 					character saveOn: book.
 					self notifySavedUnderFolder ].
-			self refreshCharacterPortrait.
+			self characterView refreshCharacterPortrait.
 			^ true ].
+
 	episode ifNotNil: [
-			episodeDateField text trimBoth isEmpty ifTrue: [
+			self episodeView isDateMissing ifTrue: [
 					self notifyEpisodeNeedsDate.
 					^ false ].
-			episodePlaceField text trimBoth isEmpty ifTrue: [
+			self episodeView isPlaceMissing ifTrue: [
 					self notifyEpisodeNeedsPlace.
 					^ false ].
-			self applyEpisodeFields.
+			self episodeView applyFieldsTo: episode.
 			book notNil ifTrue: [
 					book ensureRootFolder.
 					episode saveOn: book.
 					self notifySavedUnderFolder ].
-			self refreshEpisodeMapLink.
+			self episodeView refreshEpisodeMapLink.
 			^ true ].
+
 	^ false
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> selectedParticipant [
-
-	^ selectedParticipant
-
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> selectedParticipant: aLogosCharacter [
-	selectedParticipant := aLogosCharacter
-
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> selectedStyle [
-
-	^ selectedStyle
-
-]
-
-{ #category : 'accessing' }
-LogosSheetView >> selectedStyle: aString [
-	selectedStyle := aString
-
 ]

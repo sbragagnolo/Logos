@@ -1,13 +1,12 @@
 "
-I am the panelized editor view of the Logos browser: I edit the markdown text of the selected chapter. I listen to LogosChapterSelected to load the chapter, save on the Ctrl+S internal shortcut, on the explicit submit and on the panel save request.
+Markdown text panel. It listens to the entity selection announcements, keeps the loaded entity and its book, delegates the editor and the stashing to a LogosTextView and announces the saved documents.
 "
 Class {
 	#name : 'LogosEditorView',
 	#superclass : 'PulsarBaseView',
 	#instVars : [
-		'editorPresenter',
-		'book',
-		'stashedTexts'
+		'textView',
+		'book'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -42,28 +41,29 @@ LogosEditorView >> book: aLogosBook [
 
 ]
 
-{ #category : 'initialization' }
+{ #category : 'connecting' }
 LogosEditorView >> connectPresenters [
+	"Wire the editor submit and text changes of the text view and the saved documents announcements."
 
 	super connectPresenters.
-	editorPresenter whenSubmitDo: [ :aString | self saveFrom: aString ].
-	editorPresenter whenTextChangedDo: [ self refreshTitle ]
-
+	self textEditor whenSubmitDo: [ :aString | self saveFrom: aString ].
+	self textEditor whenTextChangedDo: [ self refreshTitle ].
+	textView announcer when: LogosDocumentSaved send: #savedDocumentFromTextView: to: self
 ]
 
 { #category : 'saving' }
 LogosEditorView >> detachFromDocument [
-	"Unload the current entity, clear the editor and forget the stashes (used when the browser adopts another book)."
+	"Unload the current entity, clear the text view and forget the stashes (used when the browser adopts another book)."
+
 	model := nil.
-	stashedTexts := IdentityDictionary new.
-	editorPresenter text: ''. 
+	self textView reset.
 	self refreshTitle
 ]
 
 { #category : 'accessing' }
 LogosEditorView >> editorPresenter [
 
-	^ editorPresenter
+	^ self textEditor
 ]
 
 { #category : 'events' }
@@ -95,36 +95,28 @@ LogosEditorView >> eventEpisodeSelected: aLogosEpisodeSelected [
 
 { #category : 'initialization' }
 LogosEditorView >> initializePanelWidget: aPanelWidgetPresenter [
+	"Wire the panel save shortcut to the persistence of the text view content."
 
 	super initializePanelWidget: aPanelWidgetPresenter.
-	aPanelWidgetPresenter whenSaveDo: [ :ann | ann success: (self saveFrom: editorPresenter text) ]
-
+	aPanelWidgetPresenter whenSaveDo: [ :ann | ann success: (self saveFrom: self editorPresenter text) ]
 ]
 
 { #category : 'initialization' }
 LogosEditorView >> initializePresenters [
+	"Compose the text view."
 
 	super initializePresenters.
-	stashedTexts := IdentityDictionary new.
-	editorPresenter := self instantiate: SeEditorPresenter.
-	editorPresenter addStyle: 'editor'.
-	editorPresenter language: 'markdown'.
+	textView := self instantiate: LogosTextView.
 	self layout: (SpBoxLayout newTopToBottom
-		add: editorPresenter expand: true;
-		yourself)
-
+			 add: textView expand: true;
+			 yourself)
 ]
 
 { #category : 'monitoring' }
 LogosEditorView >> isDirty [
-	"Answer whether the loaded entity has unsaved markdown edits (typed here or kept in the stash)."
+	"Answer whether the loaded entity has unsaved markdown edits (typed in the text view or kept in the stash)."
 
-	model ifNil: [ ^ false ].
-	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
-	(stashedTexts at: model ifAbsent: [ nil ])
-		ifNil: [ ^ editorPresenter text ~= (model markdownContent ifNil: [ '' ]) ]
-		ifNotNil: [ ^ true ]
-
+	^ self textView isDirtyFor: model
 ]
 
 { #category : 'private' }
@@ -162,64 +154,62 @@ LogosEditorView >> registerToEvents [
 
 { #category : 'actions' }
 LogosEditorView >> saveChapter [
-	"Save the current editor text into the loaded chapter and its folder."
+	"Save the current text view content into the loaded chapter and its folder."
 
-	^ self saveFrom: editorPresenter text
-
+	^ self saveFrom: self editorPresenter text
 ]
 
 { #category : 'saving' }
 LogosEditorView >> saveFrom: aString [
-	"Update the markdown document of the loaded entity, flush it to disk (an in-memory book first takes its default folder), and announce the saved document so the browser can react. The model never learns about agents."
+	"Update the markdown document of the loaded entity, flush it to disk through its book and re-announce the saved document; the text view does the persistence work. Answer whether the save happened."
 
-	| oldContent savedEntity |
-	model ifNil: [ ^ false ].
-	oldContent := model markdownContent ifNil: [ '' ].
-	model markdownContent: aString.
-	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
-	stashedTexts removeKey: model ifAbsent: [ nil ].
-	book notNil
-		ifTrue: [
-			book ensureRootFolder.
-			model persistUsing: book.
-			self notificationCenter ifNotNil: [ :eachCenter | [ eachCenter inform: 'Saved under ' , book rootFolder pathString ] on: Deprecation do: [ nil ] ] ].
+	^ self textView saveText: aString for: model book: book
+]
+
+{ #category : 'saving' }
+LogosEditorView >> savedDocumentFromTextView: anAnnouncement [
+	"Inform the saved location and re-announce the saved document so the browser can react."
+
+	anAnnouncement book notNil ifTrue: [
+			self notificationCenter ifNotNil: [ :eachCenter |
+					[ eachCenter inform: 'Saved under ' , anAnnouncement book rootFolder pathString ]
+						on: Deprecation
+						do: [ nil ] ] ].
 	self refreshTitle.
-	savedEntity := model.
-	self announcer announce: (LogosDocumentSaved on: savedEntity book: book oldContent: oldContent newContent: aString).
-	^ true
+	self announcer announce: anAnnouncement
 ]
 
 { #category : 'stashing' }
 LogosEditorView >> stashCurrentText [
-	"Keep the current editor text for the loaded entity when it differs from the stored markdown, so switching elements does not lose unsaved edits."
+	"Ask the text view to keep the unsaved text of the loaded entity before switching."
 
-	| currentText |
-	model ifNil: [ ^ self ].
-	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
-	currentText := editorPresenter text.
-	currentText = (model markdownContent ifNil: [ '' ])
-		ifTrue: [ stashedTexts removeKey: model ifAbsent: [ nil ] ]
-		ifFalse: [ stashedTexts at: model put: currentText ]
-
+	^ self textView stashCurrentTextFor: model
 ]
 
 { #category : 'accessing' }
 LogosEditorView >> stashedTexts [
 
-	^ stashedTexts
+	^ self textView stashedTexts
+]
 
+{ #category : 'private' }
+LogosEditorView >> textEditor [
+	"Answer the markdown editor owned by the text view."
+
+	^ textView editorPresenter
+]
+
+{ #category : 'accessing' }
+LogosEditorView >> textView [
+
+	^ textView
 ]
 
 { #category : 'updating' }
 LogosEditorView >> updatePresenter [
 
 	super updatePresenter.
-	model isNil
-		ifTrue: [ ^ self ].
-	stashedTexts ifNil: [ stashedTexts := IdentityDictionary new ].
-	(stashedTexts at: model ifAbsent: [ nil ])
-		ifNil: [ editorPresenter text: (model markdownContent ifNil: [ '' ]) ]
-		ifNotNil: [ editorPresenter text: (stashedTexts at: model ifAbsent: [ nil ]) ].
+	model ifNil: [ ^ self ].
+	self textView refreshContentFor: model.
 	self refreshTitle
-
 ]

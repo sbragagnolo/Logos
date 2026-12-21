@@ -1,12 +1,12 @@
 "
-I am the panelized book view of the Logos browser: I show the book parts and chapters in an easy tree and, when a chapter is selected, I announce it with a LogosChapterSelected so the editor panel loads it.
+Book library panel. It composes the command menu and the parts tree of the book; the panel owns the book commands, the tree roots and the announcing of the chapter selection to the shared notification center.
 "
 Class {
 	#name : 'LogosBookView',
 	#superclass : 'PulsarBaseView',
 	#instVars : [
-		'libraryPresenter',
-		'commandButtons'
+		'menuView',
+		'treeView'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -87,18 +87,14 @@ LogosBookView >> chooseBookDirectoryOf: aTitle [
 { #category : 'accessing' }
 LogosBookView >> commandButtons [
 
-	^ commandButtons
+	^ menuView
 ]
 
-{ #category : 'initialization' }
-LogosBookView >> compactButtonLabeled: aText action: aBlock [
-	| newButton |
-	newButton := (self instantiate: SpButtonPresenter)
-		label: aText;
-		action: aBlock;
-		yourself.
-	newButton addStyle: 'compact'.
-	^ newButton
+{ #category : 'connecting' }
+LogosBookView >> connectPresenters [
+
+	super connectPresenters.
+	treeView announcer when: LogosChapterSelected send: #forwardTreeChapterSelection: to: self
 ]
 
 { #category : 'book commands' }
@@ -138,6 +134,13 @@ LogosBookView >> exportThroughDialog [
 				statusbar pushMessage: 'Export failed: ' , eachError description ] ]
 ]
 
+{ #category : 'private' }
+LogosBookView >> forwardTreeChapterSelection: anAnnouncement [
+	"Re-announce the chapter selected in the tree through the notification center."
+
+	self notifyChapterSelection: anAnnouncement chapter
+]
+
 { #category : 'book commands' }
 LogosBookView >> informBookCommand: aText [
 	"Post aText quietly in every context."
@@ -150,33 +153,30 @@ LogosBookView >> informBookCommand: aText [
 
 { #category : 'initialization' }
 LogosBookView >> initializePresenters [
+	"Compose the command menu and the book structure tree."
+
 	super initializePresenters.
 	self addStyle: 'logosBookView'.
-	commandButtons := self instantiate: SpPresenter.
-	commandButtons layout: (SpBoxLayout newLeftToRight
-		spacing: 4;
-		add: (self compactButtonLabeled: 'Open' action: [ self openFromDisk ]);
-		add: (self compactButtonLabeled: 'Save' action: [ self saveToDisk ]);
-		add: (self compactButtonLabeled: 'Save in' action: [ self saveInFolderOfChoice ]);
-		add: (self compactButtonLabeled: 'Export' action: [ self exportThroughDialog ]);
-		yourself).
-	libraryPresenter := self newEasyTreeListView
-				addStyle: 'stTree';
-				roots: self treeRoots;
-				children: [ :item | item treeChildren ];
-				display: [ :item | item treeDisplayLabel ];
-				contextMenu: self bookTreeMenu;
-				whenSelectedItemChangedDo: [ :item | item ifNotNil: [ item activateOn: self ] ].
+	menuView := self instantiate: LogosBookMenuView.
+	menuView commands: (Array
+			 with: 'Open' -> [ self openFromDisk ]
+			 with: 'Save' -> [ self saveToDisk ]
+			 with: 'Save in' -> [ self saveInFolderOfChoice ]
+			 with: 'Export' -> [ self exportThroughDialog ]).
+	treeView := self instantiate: LogosPartsTreeView.
+	treeView treeMenu: self bookTreeMenu.
+	treeView book: self model.
+	treeView showRoots: self treeRoots.
 	self layout: (SpBoxLayout newTopToBottom
-			 add: commandButtons withConstraints: [ :eachConstraint | eachConstraint height: 30 ];
-			 add: libraryPresenter expand: true;
+			 add: menuView withConstraints: [ :eachConstraint | eachConstraint height: 30 ];
+			 add: treeView expand: true;
 			 yourself)
 ]
 
 { #category : 'accessing' }
-LogosBookView >> libraryPresenter [
+LogosBookView >> menuView [
 
-	^ libraryPresenter
+	^ menuView
 ]
 
 { #category : 'announcing' }
@@ -235,7 +235,8 @@ LogosBookView >> refreshTitle [
 { #category : 'book commands' }
 LogosBookView >> refreshTree [
 	"Reload the library tree roots keeping the current selection."
-	libraryPresenter updateRootsKeepingSelection: self treeRoots
+
+	treeView refreshShowingRoots: self treeRoots
 ]
 
 { #category : 'book commands' }
@@ -274,7 +275,8 @@ LogosBookView >> saveToDisk [
 { #category : 'book commands' }
 LogosBookView >> selectedTreeItem [
 	"Answer the currently selected item of the library tree, or nil."
-	^ libraryPresenter selectedItem
+
+	^ treeView selectedItem
 ]
 
 { #category : 'book commands' }
@@ -299,9 +301,16 @@ LogosBookView >> treeRoots [
 		  ifFalse: [ model treeChildren ]
 ]
 
+{ #category : 'accessing' }
+LogosBookView >> treeView [
+
+	^ treeView
+]
+
 { #category : 'updating' }
 LogosBookView >> updatePresenter [
 
 	super updatePresenter.
-	libraryPresenter roots: self treeRoots
+	treeView book: self model.
+	treeView showRoots: self treeRoots
 ]

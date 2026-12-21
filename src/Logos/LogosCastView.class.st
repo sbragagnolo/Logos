@@ -1,11 +1,11 @@
 "
-I am the cast index panel of the Logos browser: an easy tree with two labeled sections, Personajes and Episodios, fed by the book; activating a character or episode announces it with LogosCharacterSelected or LogosEpisodeSelected so the sheet view loads it.
+Cast panel of the book. It composes the cast tree (characters and episodes sections) and announces the selection of a character or an episode through the shared notification center.
 "
 Class {
 	#name : 'LogosCastView',
 	#superclass : 'PulsarBaseView',
 	#instVars : [
-		'castPresenter'
+		'castTreeView'
 	],
 	#category : 'Logos-View',
 	#package : 'Logos',
@@ -21,13 +21,6 @@ LogosCastView class >> defaultPanelPosition [
 
 ]
 
-{ #category : 'accessing' }
-LogosCastView >> castPresenter [
-
-	^ castPresenter
-
-]
-
 { #category : 'private' }
 LogosCastView >> castSections [
 
@@ -36,22 +29,46 @@ LogosCastView >> castSections [
 		  with: (LogosCastSection titled: 'Episodes' entities: model episodes)
 ]
 
+{ #category : 'accessing' }
+LogosCastView >> castTreeView [
+
+	^ castTreeView
+]
+
+{ #category : 'connecting' }
+LogosCastView >> connectPresenters [
+
+	super connectPresenters.
+	castTreeView announcer when: LogosCharacterSelected send: #forwardCharacterSelection: to: self.
+	castTreeView announcer when: LogosEpisodeSelected send: #forwardEpisodeSelection: to: self
+]
+
+{ #category : 'private' }
+LogosCastView >> forwardCharacterSelection: anAnnouncement [
+	"Re-announce the character selected in the tree through the notification center."
+
+	self notifyCharacterSelection: anAnnouncement character
+]
+
+{ #category : 'private' }
+LogosCastView >> forwardEpisodeSelection: anAnnouncement [
+	"Re-announce the episode selected in the tree through the notification center."
+
+	self notifyEpisodeSelection: anAnnouncement episode
+]
+
 { #category : 'initialization' }
 LogosCastView >> initializePresenters [
+	"Compose the cast tree."
 
 	super initializePresenters.
 	self addStyle: 'logosCastView'.
-	castPresenter := self newEasyTreeListView
-		addStyle: 'stTree';
-		roots: self treeRoots;
-		children: [ :eachItem | eachItem treeChildren ];
-		display: [ :eachItem | eachItem displayName ];
-		whenSelectedItemChangedDo: [ :eachItem |
-			eachItem ifNotNil: [ eachItem activateOn: self ] ].
+	castTreeView := self instantiate: LogosCastTreeView.
+	castTreeView book: self model.
+	castTreeView showRoots: self treeRoots.
 	self layout: (SpBoxLayout newTopToBottom
-		add: castPresenter expand: true;
-		yourself)
-
+			 add: castTreeView expand: true;
+			 yourself)
 ]
 
 { #category : 'announcing' }
@@ -97,6 +114,6 @@ LogosCastView >> treeRoots [
 LogosCastView >> updatePresenter [
 
 	super updatePresenter.
-	castPresenter roots: self treeRoots
-
+	castTreeView book: self model.
+	castTreeView showRoots: self treeRoots
 ]

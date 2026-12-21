@@ -229,14 +229,13 @@ VerneLogosProviderTest >> testToolDispatchCreatesCharacterAndFlushes [
 VerneLogosProviderTest >> testToolDispatchUpdateEpisodeField [
 
 	| storeRoot |
-	storeRoot := (FileLocator temp / 'verne-logos-tests' / (UUID new asString)) ensureCreateDirectory.
-	[ book saveTo: storeRoot.
+	storeRoot := (FileLocator temp / 'verne-logos-tests' / UUID new asString) ensureCreateDirectory.
+	[
+		book saveTo: storeRoot.
 		provider dispatchAction: (Dictionary new
-			at: #action put: 'update_episode_field';
-			at: #target put: 'Fundación de Wutan';
-			at: #value put: 'impact=La escuela quedó instalada.';
-			yourself).
-		self assert: (book episodes first impact) equals: 'La escuela quedó instalada.' ]
-		ensure: [ storeRoot ensureDeleteAll ]
-
+				 at: #action put: 'update_episode_field';
+				 at: #target put: 'Founding of Wutan';
+				 at: #value put: 'impact=La escuela quedó instalada.';
+				 yourself).
+		self assert: book episodes first impact equals: 'La escuela quedó instalada.' ] ensure: [ storeRoot ensureDeleteAll ]
 ]
