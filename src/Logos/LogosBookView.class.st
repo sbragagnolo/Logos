@@ -22,6 +22,57 @@ LogosBookView class >> defaultPanelPosition [
 ]
 
 { #category : 'book commands' }
+LogosBookView >> addNewChapterToSelectedPart [
+	"Add a new empty chapter inside the part selected in the tree, refresh and persist."
+	| selectedItem newChapter |
+	self model ifNil: [ ^ self ].
+	selectedItem := self selectedTreeItem.
+	(selectedItem isNil or: [ (selectedItem isKindOf: LogosPart) not ])
+		ifTrue: [ ^ self ].
+	newChapter := self model addNewChapterToPart: selectedItem.
+	self refreshTree.
+	self persistTree.
+	^ newChapter
+]
+
+{ #category : 'book commands' }
+LogosBookView >> addNewPart [
+	"Add a new empty part to the book, refresh the tree and persist."
+	| newPart |
+	self model ifNil: [ ^ self ].
+	newPart := self model addNewPart.
+	self refreshTree.
+	self persistTree.
+	^ newPart
+]
+
+{ #category : 'book commands' }
+LogosBookView >> bookTreeMenu [
+	"Context menu for the book tree: new part, new chapter in the selected part, export check toggle."
+	| menu |
+	menu := SpMenuPresenter new.
+	menu addItem: [ :eachItem |
+		eachItem
+			name: 'Add new part';
+			description: 'Add a new empty part at the end of the book';
+			action: [ self addNewPart ];
+			yourself ].
+	menu addItem: [ :eachItem |
+		eachItem
+			name: 'Add new chapter';
+			description: 'Add a new empty chapter inside the selected part';
+			action: [ self addNewChapterToSelectedPart ];
+			yourself ].
+	menu addItem: [ :eachItem |
+		eachItem
+			name: 'Toggle export checkbox';
+			description: 'Include or exclude the selected part or chapter for export';
+			action: [ self toggleExportOfSelected ];
+			yourself ].
+	^ menu
+]
+
+{ #category : 'book commands' }
 LogosBookView >> chooseBookDirectoryOf: aTitle [
 	"Directory chooser helper; answer the folder or nil."
 	| dialog |
@@ -102,19 +153,20 @@ LogosBookView >> initializePresenters [
 	super initializePresenters.
 	self addStyle: 'logosBookView'.
 	commandButtons := self instantiate: SpPresenter.
+	commandButtons layout: (SpBoxLayout newLeftToRight
+		spacing: 4;
+		add: (self compactButtonLabeled: 'Open' action: [ self openFromDisk ]);
+		add: (self compactButtonLabeled: 'Save' action: [ self saveToDisk ]);
+		add: (self compactButtonLabeled: 'Save in' action: [ self saveInFolderOfChoice ]);
+		add: (self compactButtonLabeled: 'Export' action: [ self exportThroughDialog ]);
+		yourself).
 	libraryPresenter := self newEasyTreeListView
 				addStyle: 'stTree';
 				roots: self treeRoots;
 				children: [ :item | item treeChildren ];
-				display: [ :item | item title ];
+				display: [ :item | item treeDisplayLabel ];
+				contextMenu: self bookTreeMenu;
 				whenSelectedItemChangedDo: [ :item | item ifNotNil: [ item activateOn: self ] ].
-	commandButtons layout: (SpBoxLayout newLeftToRight
-				spacing: 4;
-				add: (self compactButtonLabeled: 'Open' action: [ self openFromDisk ]);
-				add: (self compactButtonLabeled: 'Save' action: [ self saveToDisk ]);
-				add: (self compactButtonLabeled: 'Save in' action: [ self saveInFolderOfChoice ]);
-				add: (self compactButtonLabeled: 'Export' action: [ self exportThroughDialog ]);
-				yourself).
 	self layout: (SpBoxLayout newTopToBottom
 			 add: commandButtons withConstraints: [ :eachConstraint | eachConstraint height: 30 ];
 			 add: libraryPresenter expand: true;
@@ -166,10 +218,24 @@ LogosBookView >> panelPlaced: aPanelWidgetPresenter [
 	self refreshTitle
 ]
 
+{ #category : 'book commands' }
+LogosBookView >> persistTree [
+	"Persist the parts (and chapters) of the book when it has a folder."
+	self model ifNil: [ ^ self ].
+	self model ensureRootFolder.
+	(LogosStore on: self model) saveParts.
+]
+
 { #category : 'private' }
 LogosBookView >> refreshTitle [
 
 	self withPanelWidgetDo: [ :panel | panel title: 'Libro' ]
+]
+
+{ #category : 'book commands' }
+LogosBookView >> refreshTree [
+	"Reload the library tree roots keeping the current selection."
+	libraryPresenter updateRootsKeepingSelection: self treeRoots
 ]
 
 { #category : 'book commands' }
@@ -203,6 +269,26 @@ LogosBookView >> saveToDisk [
 	theBook ensureRootFolder.
 	(LogosStore on: theBook) saveBook.
 	self informBookCommand: 'Book saved under ' , theBook rootFolder pathString
+]
+
+{ #category : 'book commands' }
+LogosBookView >> selectedTreeItem [
+	"Answer the currently selected item of the library tree, or nil."
+	^ libraryPresenter selectedItem
+]
+
+{ #category : 'book commands' }
+LogosBookView >> toggleExportOfSelected [
+	"Toggle the export checkbox of the selected part or chapter, refresh and persist."
+	| selectedItem |
+	self model ifNil: [ ^ self ].
+	selectedItem := self selectedTreeItem.
+	((selectedItem isNil) or: [ (selectedItem respondsTo: #toggleIncludeForExport) not ])
+		ifTrue: [ ^ self ].
+	selectedItem toggleIncludeForExport.
+	self refreshTree.
+	self persistTree.
+	^ selectedItem
 ]
 
 { #category : 'private' }

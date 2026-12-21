@@ -5,7 +5,8 @@ Class {
 	#name : 'LogosChapter',
 	#superclass : 'LogosTreeItem',
 	#instVars : [
-		'text'
+		'text',
+		'includeForExport'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -19,11 +20,24 @@ LogosChapter >> activateOn: aLogosBookView [
 	aLogosBookView notifyChapterSelection: self
 ]
 
-{ #category : 'initialization' }
+{ #category : 'exporting' }
+LogosChapter >> includeForExport [
+
+	^ includeForExport
+]
+
+{ #category : 'exporting' }
+LogosChapter >> includeForExport: aBoolean [
+
+	includeForExport := aBoolean
+]
+
+{ #category : 'exporting' }
 LogosChapter >> initialize [
 
 	super initialize.
-	text := ''
+	text := ''.
+	includeForExport := true.
 ]
 
 { #category : 'accessing' }
@@ -59,4 +73,19 @@ LogosChapter >> text [
 LogosChapter >> text: aString [
 
 	text := aString
+]
+
+{ #category : 'exporting' }
+LogosChapter >> toggleIncludeForExport [
+
+	includeForExport := includeForExport not.
+	^ includeForExport
+]
+
+{ #category : 'exporting' }
+LogosChapter >> treeDisplayLabel [
+
+	^ (self includeForExport
+		ifTrue: [ '[x] ' ]
+		ifFalse: [ '[  ] ' ]) , title
 ]

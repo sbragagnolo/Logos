@@ -108,33 +108,35 @@ LogosStore class >> readEpisodesFrom: aRootFolder into: aLogosBook using: aChara
 
 { #category : 'reading' }
 LogosStore class >> readPartsFrom: aRootFolder bookData: aBookData into: aLogosBook [
-
 	| partsFolder partFolderList |
 	partsFolder := aRootFolder / 'parts'.
 	partsFolder exists ifTrue: [
 			partFolderList := aBookData at: #parts ifAbsent: [
-				                  (partsFolder children sorted: [ :first :second | first basename < second basename ]) collect: [ :eachFolder |
-					                  eachFolder basename ] ].
+			                  (partsFolder children sorted: [ :first :second | first basename < second basename ]) collect: [ :eachFolder |
+				                  eachFolder basename ] ].
 			partFolderList do: [ :eachPartFolderName |
 					| eachPartFolder eachPartData eachChaptersFolder eachPart chapterFolderNames |
 					eachPartFolder := partsFolder / eachPartFolderName.
 					eachChaptersFolder := eachPartFolder / 'chapters'.
 					eachPartData := self readStonFrom: (self dataFileFor: eachPartFolder prefix: 'part').
 					eachPart := LogosPart new title: (eachPartData at: #title).
+					eachPart includeForExport: (eachPartData at: #includeForExport ifAbsent: [ true ]).
 					eachChaptersFolder exists ifTrue: [
 							chapterFolderNames := eachPartData at: #chapters ifAbsent: [
-									                      (eachChaptersFolder children sorted: [ :first :second | first basename < second basename ])
-										                      collect: [ :eachFolder | eachFolder basename ] ].
+							                      (eachChaptersFolder children sorted: [ :first :second | first basename < second basename ])
+								                      collect: [ :eachFolder | eachFolder basename ] ].
 							chapterFolderNames do: [ :eachChapterFolderName |
 									| eachChapterFolder eachChapterData eachChapter |
 									eachChapterFolder := eachChaptersFolder / eachChapterFolderName.
 									eachChapterData := self readStonFrom: (self dataFileFor: eachChapterFolder prefix: 'chapter').
 									eachChapter := LogosChapter new title: (eachChapterData at: #title).
+									eachChapter includeForExport: (eachChapterData at: #includeForExport ifAbsent: [ true ]).
 									eachChapterFolder children
 										detect: [ :eachFile | eachFile extension = 'md' ]
 										ifFound: [ :eachMarkdown | eachChapter text: (eachMarkdown readStreamDo: [ :eachStream | eachStream contents ]) ].
 									eachPart addChapter: eachChapter ] ].
 					aLogosBook addPart: eachPart ] ]
+
 ]
 
 { #category : 'reading' }
@@ -458,14 +460,14 @@ LogosStore >> writeBookStonOn: aRootFolder [
 
 { #category : 'writing' }
 LogosStore >> writeChapterFiles: aLogosChapter in: aChaptersFolder index: anIndex [
-	"Write the chapter folder: the STON index with the title and the markdown file with the text."
-
+	"Write the chapter folder: the STON index with title/export flag and the markdown file with the text."
 	| chapterFolder chapterSlug |
 	chapterSlug := self slugFor: aLogosChapter title.
 	chapterFolder := aChaptersFolder / ((self paddedIndexFor: anIndex) , '-' , chapterSlug).
 	chapterFolder ensureCreateDirectory.
 	self writeSton: (Dictionary new
 		at: #title put: aLogosChapter title;
+		at: #includeForExport put: aLogosChapter includeForExport;
 		yourself) on: (chapterFolder / ('chapter.' , chapterSlug , '.ston')).
 	self writeText: aLogosChapter text on: (chapterFolder / ('chapter.' , chapterSlug , '.md'))
 
@@ -526,15 +528,14 @@ LogosStore >> writeEpisodeSton: aLogosEpisode on: aEpisodeFolder [
 
 { #category : 'writing' }
 LogosStore >> writePartSton: aLogosPart on: aPartFolder [
-	"Write the part index file: its title and the ordered list of chapter folder names."
-
+	"Write the part index file: its title, the ordered list of chapter folder names and the export flag."
 	| chapterFolderNames |
 	chapterFolderNames := aLogosPart chapters withIndexCollect: [ :eachChapter :eachIndex | (self paddedIndexFor: eachIndex) , '-' , (self slugFor: eachChapter title) ].
 	self writeSton: (Dictionary new
 		at: #title put: aLogosPart title;
 		at: #chapters put: chapterFolderNames asArray;
+		at: #includeForExport put: aLogosPart includeForExport;
 		yourself) on: (aPartFolder / ('part.' , (self slugFor: aLogosPart title) , '.ston'))
-
 ]
 
 { #category : 'writing' }

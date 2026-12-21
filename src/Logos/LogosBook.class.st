@@ -128,6 +128,24 @@ LogosBook >> addEpisode: aLogosEpisode [
 	episodes add: aLogosEpisode
 ]
 
+{ #category : 'book commands' }
+LogosBook >> addNewChapterToPart: aLogosPart [
+	"Create and add a new empty chapter with a generated title to aLogosPart; answer it." 
+	| newChapter |
+	newChapter := LogosChapter new title: ('Chapter ', ((aLogosPart chapters size + 1) printString)).
+	aLogosPart addChapter: newChapter.
+	^ newChapter
+]
+
+{ #category : 'book commands' }
+LogosBook >> addNewPart [
+	"Create and add a new empty part with a generated title; answer it."
+	| newPart |
+	newPart := LogosPart new title: ('Part ' , ((self parts size + 2) printString)).
+	self addPart: newPart.
+	^ newPart
+]
+
 { #category : 'adding' }
 LogosBook >> addPart: aLogosPart [
 
@@ -1182,6 +1200,18 @@ LogosBook >> episodeTitled: aString ifAbsent: absentBlock [
 LogosBook >> episodes [
 
 	^ episodes
+]
+
+{ #category : 'exporting' }
+LogosBook >> includedChaptersOf: aLogosPart [
+	"Answer the chapters of aLogosPart marked for export, in order." 
+	^ aLogosPart chapters select: [ :eachChapter | eachChapter includeForExport ]
+]
+
+{ #category : 'exporting' }
+LogosBook >> includedParts [
+	"Answer the parts marked for export, in order." 
+	^ self parts select: [ :eachPart | eachPart includeForExport ]
 ]
 
 { #category : 'initialization' }

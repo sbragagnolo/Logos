@@ -60,16 +60,26 @@ LogosBookViewTest >> testActivatingPartDoesNotAnnounce [
 ]
 
 { #category : 'tests' }
+LogosBookViewTest >> testAddNewPartThroughView [
+	| before | before := book parts size. view addNewPart. self assert: (book parts size) equals: before + 1.
+]
+
+{ #category : 'tests' }
 LogosBookViewTest >> testCommandButtonsRowHoldsFourButtons [
-	self assert: (view commandButtons notNil).
-	self assert: (view commandButtons layout isKindOf: SpBoxLayout).
+	self assert: (view commandButtons isNil not) description: 'commandButtons nil'.
+	self assert: ((view commandButtons layout isKindOf: SpBoxLayout)) description: 'layout is ' , (view commandButtons layout class name).
 	#( openFromDisk saveToDisk saveInFolderOfChoice exportThroughDialog ) do: [ :eachSelector |
-		self assert: (LogosBookView includesSelector: eachSelector) ]
+		self assert: (LogosBookView includesSelector: eachSelector) description: 'missing action' ]
 ]
 
 { #category : 'tests' }
 LogosBookViewTest >> testLayoutIsASpecLayout [
 	self assert: (view layout asSpLayout) notNil
+]
+
+{ #category : 'tests' }
+LogosBookViewTest >> testTreeContextMenuHasThreeCommands [
+	| menu | menu := view bookTreeMenu. self assert: ((menu menuGroups first menuItems size)) equals: 3.
 ]
 
 { #category : 'tests' }

@@ -5,7 +5,8 @@ Class {
 	#name : 'LogosPart',
 	#superclass : 'LogosTreeItem',
 	#instVars : [
-		'chapters'
+		'chapters',
+		'includeForExport'
 	],
 	#category : 'Logos-Model',
 	#package : 'Logos',
@@ -24,15 +25,43 @@ LogosPart >> chapters [
 	^ chapters
 ]
 
-{ #category : 'initialization' }
+{ #category : 'exporting' }
+LogosPart >> includeForExport [
+
+	^ includeForExport
+]
+
+{ #category : 'exporting' }
+LogosPart >> includeForExport: aBoolean [
+
+	includeForExport := aBoolean
+]
+
+{ #category : 'exporting' }
 LogosPart >> initialize [
 
 	super initialize.
-	chapters := OrderedCollection new
+	chapters := OrderedCollection new.
+	includeForExport := true.
+]
+
+{ #category : 'exporting' }
+LogosPart >> toggleIncludeForExport [
+
+	includeForExport := includeForExport not.
+	^ includeForExport
 ]
 
 { #category : 'tree' }
 LogosPart >> treeChildren [
 
 	^ chapters
+]
+
+{ #category : 'exporting' }
+LogosPart >> treeDisplayLabel [
+
+	^ (self includeForExport
+		ifTrue: [ '[x] ' ]
+		ifFalse: [ '[  ] ' ]) , title
 ]

@@ -28,13 +28,13 @@ LogosExporter class >> export: aLogosBook format: aSymbol directory: aDirectory 
 
 { #category : 'markdown' }
 LogosExporter >> bookMarkdown: aLogosBook [
-	"Answer the Markdown text of the book: title and every part with its chapters in order."
+	"Answer the Markdown text of the book: title and every part marked for export with its marked chapters, in order."
 	| out |
 	out := String new writeStream.
 	out nextPutAll: '# ' , aLogosBook title; nextPutAll: String cr.
-	aLogosBook parts do: [ :eachPart |
+	aLogosBook includedParts do: [ :eachPart |
 		out nextPutAll: String cr; nextPutAll: '# ' , eachPart title; nextPutAll: String cr.
-		eachPart chapters do: [ :eachChapter |
+		(aLogosBook includedChaptersOf: eachPart) do: [ :eachChapter |
 			out nextPutAll: String cr; nextPutAll: '## ' , eachChapter title; nextPutAll: String cr; nextPutAll: String cr.
 			eachChapter text ifNotNil: [ out nextPutAll: eachChapter text ] ] ].
 	^ out contents
